@@ -1,6 +1,7 @@
 # DS4 Studio
 
 [![Testes](https://github.com/Miguel156/ds4-studio/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Miguel156/ds4-studio/actions/workflows/tests.yml)
+[![Versão](https://img.shields.io/github/v/release/Miguel156/ds4-studio?display_name=tag&style=flat-square)](https://github.com/Miguel156/ds4-studio/releases/latest)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-3fb950?style=flat-square)](LICENSE)
 [![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=flat-square&logo=windows&logoColor=white)](#requisitos)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](#desenvolvimento)

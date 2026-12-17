@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#070c14">
+  <meta name="description" content="DS4 Studio — calibração manual, zona morta e resposta dos analógicos do DualShock 4 em tempo real.">
+  <title>DS4 Studio — Calibração do DualShock 4</title>
+<link rel="icon" type="image/svg+xml" href="/static/assets/favicon.svg">
+<link rel="alternate icon" type="image/x-icon" href="/favicon.ico">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+  <!-- Biblioteca local de ícones (traço 1.7, 24×24) -->
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.6c2.6-.8 5.2-.6 8 .8 2.8-1.4 5.4-1.6 8-.8v12.1c-2.6-.8-5.2-.6-8 .8-2.8-1.4-5.4-1.6-8-.8V5.6Z"/><path d="M12 6.4v12.1"/></symbol>
+    <symbol id="i-usb" viewBox="0 0 24 24"><path d="M9 3v4M15 3v4M7 7h10v4.2a5 5 0 0 1-10 0V7ZM12 16.2V21M9 21h6"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h3.6l2.5-6.4 4.3 12.8 2.6-6.4H21"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M7.6 8h8.8a4.6 4.6 0 0 1 4.4 5.9l-.9 3.1a2.2 2.2 0 0 1-4 .9L14.2 15h-4.4l-1.7 2.9a2.2 2.2 0 0 1-4-.9l-.9-3.1A4.6 4.6 0 0 1 7.6 8Z"/><path d="M7.8 11v3.2M6.2 12.6h3.2"/><circle cx="15.6" cy="11.4" r=".9" fill="currentColor" stroke="none"/><circle cx="17.6" cy="13.4" r=".9" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2.7V6M15 2.7V6M9 18v3.3M15 18v3.3M2.7 9H6M2.7 15H6M18 9h3.3M18 15h3.3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.1"/><path d="M12 2.2v2.8M12 19v2.8M2.2 12H5M19 12h2.8"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4.8v4.8h4.8"/><path d="M5.2 15.2a7.6 7.6 0 1 0 .8-8L4 9.6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11.2A8 8 0 0 0 5.9 6.6L4 8.6M4 4.2v4.4h4.4"/><path d="M4 12.8a8 8 0 0 0 14.1 4.6L20 15.4M20 19.8v-4.4h-4.4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.6 4.2 4.2L19 6.8"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.7 2.7 5.3-5.7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.8 21.5 20h-19L12 3.8Z"/><path d="M12 9.6v4.6"/><circle cx="12" cy="17.1" r=".95" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.2"/><circle cx="12" cy="7.7" r="1.05" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.2v5.1l3.2 1.9"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m6 14.5 6-6 6 6"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.4v13.2L18.6 12 8 5.4Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.4v11.2M7.5 10.4 12 14.9l4.5-4.5M4 18v2h16v-2"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5V4Z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.4v8.2"/><path d="M7.4 6.8a8 8 0 1 0 9.2 0"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 20 6v5.5c0 4.6-3.1 7.7-8 9.5-4.9-1.8-8-4.9-8-9.5V6l8-3Z"/><path d="m8.5 12 2.4 2.4 4.6-5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6.5 3.5h7l4 4v13h-11v-17Z"/><path d="M13.5 3.5v4h4"/></symbol>
+    <symbol id="i-drive" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="6" rx="2"/><rect x="3.5" y="13" width="17" height="6" rx="2"/><path d="M7 8h.01M7 16h.01M11 8h5M11 16h5"/></symbol>
+    <symbol id="i-touchpad" viewBox="0 0 24 24"><rect x="5.5" y="6" width="13" height="12" rx="2"/><path d="M9 10h.01M12 10h.01M15 10h.01M9 14h.01M12 14h.01M15 14h.01"/></symbol>
+    <symbol id="i-face-triangle" viewBox="0 0 24 24"><path d="M12 5.2 20 18.5H4L12 5.2Z"/></symbol>
+    <symbol id="i-face-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.2"/></symbol>
+    <symbol id="i-face-cross" viewBox="0 0 24 24"><path d="m6.8 6.8 10.4 10.4M17.2 6.8 6.8 17.2"/></symbol>
+    <symbol id="i-face-square" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="1.4"/></symbol>
+  </svg>
+
+  <div class="ambient" aria-hidden="true"></div>
+
+  <div class="app" id="app" data-link="connecting">
+    <header class="topbar shell">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 44 44" focusable="false">
+            <rect x="1" y="1" width="42" height="42" rx="12" fill="#101b2c" stroke="rgba(255,180,94,.42)"/>
+            <circle cx="22" cy="22" r="12.5" fill="none" stroke="rgba(238,243,250,.34)" stroke-width="1.3"/>
+            <path d="M22 5.5v7M22 31.5v7M5.5 22h7M31.5 22h7" fill="none" stroke="rgba(255,180,94,.72)" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="22" cy="22" r="4.2" fill="none" stroke="#61d7f2" stroke-width="1.8"/>
+            <circle cx="27.6" cy="16.4" r="2.7" fill="#75f0ae"/>
+          </svg>
+        </span>
+        <div class="brand__copy">
+          <h1 class="brand__title">DS4 <span>Studio</span></h1>
+          <p class="brand__subtitle">Calibração manual e zona morta em tempo real</p>
+        </div>
+      </div>
+      <div class="topbar__actions">
+        <div class="status-pill" id="connection-pill" role="status" aria-live="polite" data-state="connecting">
+          <span class="status-pill__dot" aria-hidden="true"></span>
+          <span id="connection-label">Conectando...</span>
+        </div>
+        <button type="button" class="btn btn--outline help-btn" id="open-howto-btn" aria-haspopup="dialog" aria-controls="howto-dialog">
+          <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>
+          <span>Como usar</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="shell main-content" id="conteudo" tabindex="-1">
+      <section class="device-deck" id="device-deck" aria-labelledby="device-title" data-state="offline">
+        <div class="device-deck__lead">
+          <div class="device-deck__kicker">
+            <span class="micro-label" id="device-title">Resumo do dispositivo</span>
+            <span class="device-state" id="device-state-label" data-state="offline">Sem conexão</span>
+          </div>
+          <div class="device-deck__status">
+            <span class="device-deck__usb" aria-hidden="true"><svg class="icon"><use href="#i-usb"/></svg></span>
+            <p id="device-message">Conectando ao servidor local...</p>
+          </div>
+        </div>
+        <dl class="device-specs" aria-label="Especificações do controle conectado">
+          <div class="spec">
+            <dt>Modelo</dt>
+            <dd id="spec-model" title="—">—</dd>
+          </div>
+          <div class="spec">
+            <dt>VID:PID</dt>
+            <dd id="spec-vidpid" title="—">—</dd>
+          </div>
+          <div class="spec">
+            <dt>Firmware HW/SW</dt>
+            <dd class="spec__pair">
+              <span><small>HW</small><b id="spec-hw">—</b></span>
+              <span class="spec__pair-sep" aria-hidden="true">/</span>
+              <span><small>SW</small><b id="spec-sw">—</b></span>
+            </dd>
+          </div>
+          <div class="spec">
+            <dt>Placa</dt>
+            <dd id="spec-board" title="—">—</dd>
+          </div>
+          <div class="spec">
+            <dt>Original / clone</dt>
+            <dd id="spec-origin" title="—">—</dd>
+          </div>
+          <div class="spec">
+            <dt>NVS</dt>
+            <dd id="spec-nvs" title="—">—</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div class="connection-banner" id="offline-banner" role="status" aria-live="polite" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="offline-banner-text">Conexão com o servidor local perdida. Reconectando...</span>
+      </div>
+
+      <div class="workspace">
+        <!-- Feedback ao vivo -->
+        <section class="panel feedback" aria-labelledby="feedback-title">
+          <header class="panel__header">
+            <div class="panel__title">
+              <span class="panel__glyph" aria-hidden="true"><svg class="icon"><use href="#i-activity"/></svg></span>
+              <div>
+                <h2 id="feedback-title">Feedback ao vivo</h2>
+                <p class="panel__sub">Analógicos, gatilhos e botões em tempo real.</p>
+              </div>
+            </div>
+            <div class="panel__tools">
+              <span class="rate-tag" title="Taxa de atualização do servidor"><span class="rate-tag__dot" aria-hidden="true"></span>30 Hz</span>
+              <button type="button" class="btn btn--ghost btn--sm" id="reset-stats-btn" title="Zera o movimento observado dos analógicos">
+                <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+                <span>Limpar estatísticas</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="gauges">
+            <div class="analog-channel" data-channel="left">
+              <div class="channel-head">
+                <div class="channel-name">
+                  <span class="channel-letter" aria-hidden="true">L</span>
+                  <h3>Analógico esquerdo</h3>
+                </div>
+              </div>
+              <div class="gauge-stage">
+                <canvas class="gauge-canvas" id="gauge-left" role="img" aria-label="Gráfico polar do analógico esquerdo: círculo unitário, zona morta e posições bruta, calibrada e final."></canvas>
+                <span class="zone-badge" id="zone-badge-left" data-state="idle" aria-live="off">
+                  <span class="zone-badge__dot" aria-hidden="true"></span>
+                  <span id="zone-text-left">Aguardando sinal</span>
+                </span>
+              </div>
+              <div class="readout-table" role="group" aria-label="Leituras do analógico esquerdo">
+                <div class="readout-row">
+                  <span class="readout-label"><i class="legend-mark legend-mark--raw" aria-hidden="true"></i>Bruto</span>
+                  <span class="readout-values">
+                    <span>X <b id="left-raw-x">—</b></span>
+                    <span>Y <b id="left-raw-y">—</b></span>
+                  </span>
+                </div>
+                <div class="readout-row">
+                  <span class="readout-label"><i class="legend-mark legend-mark--cal" aria-hidden="true"></i>Calibrado</span>
+                  <span class="readout-values">
+                    <span>X <b id="left-cal-x">—</b></span>
+                    <span>Y <b id="left-cal-y">—</b></span>
+                  </span>
+                </div>
+                <div class="readout-row readout-row--final">
+                  <span class="readout-label"><i class="legend-mark legend-mark--out" aria-hidden="true"></i>Saída final</span>
+                  <span class="readout-values">
+                    <span>X <b id="left-out-x">—</b></span>
+                    <span>Y <b id="left-out-y">—</b></span>
+                    <span>M <b id="left-out-mag">—</b></span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="analog-channel" data-channel="right">
+              <div class="channel-head">
+                <div class="channel-name">
+                  <span class="channel-letter" aria-hidden="true">R</span>
+                  <h3>Analógico direito</h3>
+                </div>
+              </div>
+              <div class="gauge-stage">
+                <canvas class="gauge-canvas" id="gauge-right" role="img" aria-label="Gráfico polar do analógico direito: círculo unitário, zona morta e posições bruta, calibrada e final."></canvas>
+                <span class="zone-badge" id="zone-badge-right" data-state="idle" aria-live="off">
+                  <span class="zone-badge__dot" aria-hidden="true"></span>
+                  <span id="zone-text-right">Aguardando sinal</span>
+                </span>
+              </div>
+              <div class="readout-table" role="group" aria-label="Leituras do analógico direito">
+                <div class="readout-row">
+                  <span class="readout-label"><i class="legend-mark legend-mark--raw" aria-hidden="true"></i>Bruto</span>
+                  <span class="readout-values">
+                    <span>X <b id="right-raw-x">—</b></span>
+                    <span>Y <b id="right-raw-y">—</b></span>
+                  </span>
+                </div>
+                <div class="readout-row">
+                  <span class="readout-label"><i class="legend-mark legend-mark--cal" aria-hidden="true"></i>Calibrado</span>
+                  <span class="readout-values">
+                    <span>X <b id="right-cal-x">—</b></span>
+                    <span>Y <b id="right-cal-y">—</b></span>
+                  </span>
+                </div>
+                <div class="readout-row readout-row--final">
+                  <span class="readout-label"><i class="legend-mark legend-mark--out" aria-hidden="true"></i>Saída final</span>
+                  <span class="readout-values">
+                    <span>X <b id="right-out-x">—</b></span>
+                    <span>Y <b id="right-out-y">—</b></span>
+                    <span>M <b id="right-out-mag">—</b></span>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="feedback-legend" aria-label="Legenda do gráfico">
+            <span class="feedback-legend__title">Legenda</span>
+            <ul class="legend-list">
+              <li><span class="legend-mark legend-mark--raw" aria-hidden="true"></span>Bruto</li>
+              <li><span class="legend-mark legend-mark--cal" aria-hidden="true"></span>Calibrado</li>
+              <li><span class="legend-mark legend-mark--out" aria-hidden="true"></span>Saída final</li>
+              <li><span class="legend-mark legend-mark--dz" aria-hidden="true"></span>Zona morta</li>
+            </ul>
+          </div>
+
+          <div class="triggers" role="group" aria-label="Gatilhos analógicos">
+            <div class="trigger">
+              <span class="trigger__name" aria-hidden="true">L2</span>
+              <div class="meter" id="trigger-l2-meter" role="meter" aria-label="Gatilho L2" aria-valuemin="0" aria-valuemax="255" aria-valuenow="0">
+                <span class="meter__fill" id="trigger-l2-fill"></span>
+              </div>
+              <span class="trigger__value" id="trigger-l2-value">—</span>
+            </div>
+            <div class="trigger">
+              <span class="trigger__name" aria-hidden="true">R2</span>
+              <div class="meter" id="trigger-r2-meter" role="meter" aria-label="Gatilho R2" aria-valuemin="0" aria-valuemax="255" aria-valuenow="0">
+                <span class="meter__fill" id="trigger-r2-fill"></span>
+              </div>
+              <span class="trigger__value" id="trigger-r2-value">—</span>
+            </div>
+          </div>
+
+          <div class="input-section">
+            <div class="input-section__head">
+              <h3>Mapa de entradas</h3>
+              <span class="input-summary" id="buttons-summary" role="status" aria-live="polite">Aguardando sinal</span>
+            </div>
+            <div class="input-map" id="input-map" role="group" aria-label="Estado dos botões do DualShock 4">
+              <div class="input-map__shoulders">
+                <div class="shoulder-pair" role="group" aria-label="Botões L1 e L2">
+                  <span class="input-key input-key--shoulder" data-button="l1">L1</span>
+                  <span class="input-key input-key--shoulder" data-button="l2">L2</span>
+                </div>
+                <div class="shoulder-pair" role="group" aria-label="Botões R1 e R2">
+                  <span class="input-key input-key--shoulder" data-button="r1">R1</span>
+                  <span class="input-key input-key--shoulder" data-button="r2">R2</span>
+                </div>
+              </div>
+              <div class="input-map__body">
+                <div class="dpad" role="group" aria-label="Direcional">
+                  <span class="input-key input-key--dpad dpad-up" data-dpad="up" aria-label="D-pad para cima"><svg class="icon" aria-hidden="true"><use href="#i-chevron-up"/></svg></span>
+                  <span class="input-key input-key--dpad dpad-left" data-dpad="left" aria-label="D-pad para a esquerda"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></span>
+                  <span class="input-key input-key--dpad dpad-right" data-dpad="right" aria-label="D-pad para a direita"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></span>
+                  <span class="input-key input-key--dpad dpad-down" data-dpad="down" aria-label="D-pad para baixo"><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></span>
+                </div>
+                <div class="system-cluster">
+                  <span class="input-key input-key--touchpad" data-button="touchpad" aria-label="Touchpad">
+                    <svg class="icon" aria-hidden="true"><use href="#i-touchpad"/></svg><span>Touchpad</span>
+                  </span>
+                  <div class="system-row">
+                    <span class="input-key input-key--system" data-button="share">Share</span>
+                    <span class="input-key input-key--ps" data-button="ps" aria-label="Botão PS">PS</span>
+                    <span class="input-key input-key--system" data-button="options">Options</span>
+                  </div>
+                  <div class="stick-row">
+                    <span class="input-key input-key--stick" data-button="l3">L3</span>
+                    <span class="input-key input-key--stick" data-button="r3">R3</span>
+                  </div>
+                </div>
+                <div class="face-pad" role="group" aria-label="Botões de ação">
+                  <span class="input-key input-key--face face-triangle face-top" data-button="triangle" aria-label="Triângulo"><svg class="icon" aria-hidden="true"><use href="#i-face-triangle"/></svg></span>
+                  <span class="input-key input-key--face face-square face-left" data-button="square" aria-label="Quadrado"><svg class="icon" aria-hidden="true"><use href="#i-face-square"/></svg></span>
+                  <span class="input-key input-key--face face-circle face-right" data-button="circle" aria-label="Círculo"><svg class="icon" aria-hidden="true"><use href="#i-face-circle"/></svg></span>
+                  <span class="input-key input-key--face face-cross face-bottom" data-button="cross" aria-label="Xis"><svg class="icon" aria-hidden="true"><use href="#i-face-cross"/></svg></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="side-stack">
+          <!-- Ajustes manuais -->
+          <section class="panel settings" aria-labelledby="settings-title">
+            <header class="panel__header">
+              <div class="panel__title">
+                <span class="panel__glyph panel__glyph--amber" aria-hidden="true"><svg class="icon"><use href="#i-sliders"/></svg></span>
+                <div>
+                  <h2 id="settings-title">Ajustes manuais</h2>
+                  <p class="panel__sub">Zona morta e curva aplicadas por software.</p>
+                </div>
+              </div>
+              <span class="save-state" id="save-status" role="status" aria-live="polite" data-state="saved">
+                <span class="save-state__icon" aria-hidden="true"></span>
+                <span id="save-status-text">Salvo</span>
+              </span>
+            </header>
+
+            <div class="stick-tabs" role="tablist" aria-label="Analógico em edição">
+              <button type="button" class="stick-tab" role="tab" id="tab-left" aria-selected="true" aria-controls="stick-panel" tabindex="0" data-stick="left">
+                <span class="stick-tab__badge" aria-hidden="true">L</span>
+                <span class="stick-tab__copy"><strong>Esquerdo</strong><small>Movimento e direção</small></span>
+              </button>
+              <button type="button" class="stick-tab" role="tab" id="tab-right" aria-selected="false" aria-controls="stick-panel" tabindex="-1" data-stick="right">
+                <span class="stick-tab__badge" aria-hidden="true">R</span>
+                <span class="stick-tab__copy"><strong>Direito</strong><small>Câmera e mira</small></span>
+              </button>
+            </div>
+
+            <div class="tabpanel" id="stick-panel" role="tabpanel" aria-labelledby="tab-left">
+              <div class="control-group">
+                <div class="field">
+                  <div class="field__top">
+                    <label for="deadzone-range">Zona morta radial <span class="label-aux">(%)</span></label>
+                    <div class="field__num">
+                      <input id="deadzone-number" type="number" min="0" max="50" step="0.5" inputmode="decimal" value="0" aria-label="Zona morta radial, valor exato em porcentagem">
+                      <span class="field__unit" aria-hidden="true">%</span>
+                    </div>
+                  </div>
+                  <input class="range" id="deadzone-range" type="range" min="0" max="50" step="0.5" value="0" aria-describedby="deadzone-hint">
+                  <p class="field__hint" id="deadzone-hint">Descarta o ruído ao redor do centro. Comece com 4% a 8%.</p>
+                </div>
+                <div class="field">
+                  <div class="field__top">
+                    <label for="curve-range">Curva de resposta</label>
+                    <div class="field__num field__num--curve">
+                      <span class="field__prefix" aria-hidden="true">×</span>
+                      <input id="curve-number" type="number" min="1" max="3" step="0.05" inputmode="decimal" value="1" aria-label="Curva de resposta, valor exato">
+                    </div>
+                  </div>
+                  <input class="range" id="curve-range" type="range" min="1" max="3" step="0.05" value="1" aria-describedby="curve-hint">
+                  <p class="field__hint" id="curve-hint">1.00 é linear. Valores maiores dão mais precisão perto do centro.</p>
+                </div>
+              </div>
+
+              <div class="settings-section">
+                <div class="settings-section__head">
+                  <div>
+                    <h3>Centro em software <span class="h3-note">bruto 0–255</span></h3>
+                    <p>Ponto de repouso usado nos cálculos.</p>
+                  </div>
+                  <button type="button" class="btn btn--soft btn--sm" id="capture-center-btn" title="Captura a média atual do analógico em edição">
+                    <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>
+                    <span>Usar centro atual</span>
+                  </button>
+                </div>
+                <div class="pair-grid">
+                  <div class="mini-field">
+                    <label for="center-x">Centro X</label>
+                    <input id="center-x" type="number" min="0" max="255" step="0.01" inputmode="decimal" value="128">
+                  </div>
+                  <div class="mini-field">
+                    <label for="center-y">Centro Y</label>
+                    <input id="center-y" type="number" min="0" max="255" step="0.01" inputmode="decimal" value="128">
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-section">
+                <div class="settings-section__head">
+                  <div>
+                    <h3>Faixa de calibração <span class="h3-note">bruto 0–255</span></h3>
+                    <p>Extremos lidos em cada eixo do analógico.</p>
+                  </div>
+                  <button type="button" class="btn btn--soft btn--sm" id="use-observed-btn">
+                    <svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg>
+                    <span>Usar faixa observada</span>
+                  </button>
+                </div>
+                <div class="range-grid">
+                  <div class="mini-field">
+                    <label for="min-x">Mín X</label>
+                    <input id="min-x" type="number" min="0" max="255" step="0.01" inputmode="decimal" value="0">
+                  </div>
+                  <div class="mini-field">
+                    <label for="max-x">Máx X</label>
+                    <input id="max-x" type="number" min="0" max="255" step="0.01" inputmode="decimal" value="255">
+                  </div>
+                  <div class="mini-field">
+                    <label for="min-y">Mín Y</label>
+                    <input id="min-y" type="number" min="0" max="255" step="0.01" inputmode="decimal" value="0">
+                  </div>
+                  <div class="mini-field">
+                    <label for="max-y">Máx Y</label>
+                    <input id="max-y" type="number" min="0" max="255" step="0.01" inputmode="decimal" value="255">
+                  </div>
+                </div>
+                <p class="observed-line">Movimento observado: <strong>X <span id="observed-x">—</span> / Y <span id="observed-y">—</span></strong></p>
+              </div>
+
+              <div class="settings-footer">
+                <button type="button" class="btn btn--quiet btn--sm" id="reset-stick-btn">
+                  <svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>
+                  <span>Redefinir analógico</span>
+                </button>
+                <button type="button" class="btn btn--quiet btn--sm" id="reset-all-btn">
+                  <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+                  <span>Redefinir tudo</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Controle virtual -->
+          <section class="panel virtual" aria-labelledby="virtual-title">
+            <div class="virtual__glyph" aria-hidden="true"><svg class="icon"><use href="#i-gamepad"/></svg></div>
+            <div class="virtual__copy">
+              <div class="virtual__heading">
+                <h2 id="virtual-title">Controle virtual Xbox 360</h2>
+                <span class="tech-tag">ViGEmBus</span>
+              </div>
+              <p class="virtual__desc" id="virtual-desc">Apresenta o DS4 aos jogos como um controle Xbox 360 (XInput) e aplica zona morta, curva e centro por software.</p>
+              <p class="virtual__error" id="virtual-error" role="alert" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+                <span id="virtual-error-text"></span>
+              </p>
+            </div>
+            <div class="virtual__control">
+              <span class="virtual__state" id="virtual-state" aria-live="polite">Desligado</span>
+              <button type="button" class="switch" id="virtual-switch" role="switch" aria-checked="false" aria-labelledby="virtual-title virtual-state" aria-describedby="virtual-desc" disabled>
+                <span class="switch__thumb" aria-hidden="true"></span>
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Calibração no controle e memória -->
+        <section class="panel calibration" aria-labelledby="calibration-title">
+          <header class="panel__header">
+            <div class="panel__title">
+              <span class="panel__glyph panel__glyph--cyan" aria-hidden="true"><svg class="icon"><use href="#i-chip"/></svg></span>
+              <div>
+                <h2 id="calibration-title">Calibração no controle e memória</h2>
+                <p class="panel__sub">Comandos de fábrica para centro, faixa e memória NVS.</p>
+              </div>
+            </div>
+            <span class="cal-access" id="cal-access-badge" data-state="idle">
+              <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
+              <span id="cal-access-text">Aguardando controle</span>
+            </span>
+          </header>
+
+          <div class="callout" role="note">
+            <span class="callout__icon" aria-hidden="true"><svg class="icon"><use href="#i-info"/></svg></span>
+            <p><strong>O firmware do DS4 não aceita definir zona morta nem valores numéricos de calibração.</strong> A zona morta e a curva são aplicadas por software, pelo controle virtual. O centro e a faixa podem ser recalibrados no próprio controle pelos comandos de fábrica, por amostragem.</p>
+          </div>
+
+          <div class="calibration-grid">
+            <section class="cal-col cal-col--center" aria-labelledby="center-col-title">
+              <div class="cal-col__head">
+                <div class="cal-col__heading">
+                  <span class="cal-col__icon" aria-hidden="true"><svg class="icon"><use href="#i-target"/></svg></span>
+                  <div>
+                    <h3 id="center-col-title">Centro</h3>
+                    <p>Repouso dos dois analógicos.</p>
+                  </div>
+                </div>
+                <span class="cal-status" id="center-status" data-state="idle">Aguardando controle</span>
+              </div>
+              <p class="cal-instruction">Solte os dois analógicos no repouso desejado antes de capturar.</p>
+              <div class="sample-counter" aria-live="polite">
+                <span class="sample-counter__label">Amostras coletadas</span>
+                <span class="sample-counter__value"><strong id="center-samples">0</strong><span id="center-samples-unit">amostras</span></span>
+              </div>
+              <ol class="cal-actions" aria-label="Passos para calibrar o centro">
+                <li class="cal-step">
+                  <span class="cal-step__num" aria-hidden="true">1</span>
+                  <div class="cal-step__body">
+                    <button type="button" class="btn cal-btn" id="center-begin-btn" data-command="center_begin" disabled>
+                      <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
+                      <span class="cal-btn__label">Iniciar coleta de centro</span>
+                    </button>
+                    <p>Ativa a amostragem de repouso no controle.</p>
+                  </div>
+                </li>
+                <li class="cal-step">
+                  <span class="cal-step__num" aria-hidden="true">2</span>
+                  <div class="cal-step__body">
+                    <button type="button" class="btn cal-btn" id="center-sample-btn" data-command="center_sample" aria-keyshortcuts="S" disabled>
+                      <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg>
+                      <span class="cal-btn__label">Capturar amostra</span>
+                      <kbd class="key-hint" aria-hidden="true">S</kbd>
+                    </button>
+                    <p>Registra o repouso atual dos analógicos.</p>
+                  </div>
+                </li>
+                <li class="cal-step">
+                  <span class="cal-step__num" aria-hidden="true">3</span>
+                  <div class="cal-step__body">
+                    <button type="button" class="btn cal-btn" id="center-store-btn" data-command="center_store" aria-keyshortcuts="W" disabled>
+                      <svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>
+                      <span class="cal-btn__label">Gravar centro</span>
+                      <kbd class="key-hint" aria-hidden="true">W</kbd>
+                    </button>
+                    <p>Envia o centro calculado para a memória volátil do controle.</p>
+                  </div>
+                </li>
+              </ol>
+            </section>
+
+            <section class="cal-col cal-col--range" aria-labelledby="range-col-title">
+              <div class="cal-col__head">
+                <div class="cal-col__heading">
+                  <span class="cal-col__icon" aria-hidden="true"><svg class="icon"><use href="#i-activity"/></svg></span>
+                  <div>
+                    <h3 id="range-col-title">Faixa</h3>
+                    <p>Curso completo dos analógicos.</p>
+                  </div>
+                </div>
+                <span class="cal-status" id="range-status" data-state="idle">Aguardando controle</span>
+              </div>
+              <p class="cal-instruction">Gire os dois analógicos lentamente por todo o curso, sem soltar, antes de gravar.</p>
+              <div class="range-telemetry" role="group" aria-label="Requisitos da coleta de faixa">
+                <div class="telemetry">
+                  <span class="telemetry__label">Tempo de coleta <span class="telemetry__req">mín. 3 s</span></span>
+                  <strong class="telemetry__value telemetry__value--mono" id="range-elapsed">0.0 s</strong>
+                </div>
+                <div class="telemetry">
+                  <span class="telemetry__label">Movimento</span>
+                  <strong class="telemetry__value telemetry__value--state" id="range-motion" data-state="idle"><span class="telemetry__dot" aria-hidden="true"></span><span id="range-motion-text">—</span></strong>
+                </div>
+                <div class="telemetry">
+                  <span class="telemetry__label">Faixa pronta</span>
+                  <strong class="telemetry__value telemetry__value--state" id="range-ready" data-state="idle"><span class="telemetry__dot" aria-hidden="true"></span><span id="range-ready-text">—</span></strong>
+                </div>
+              </div>
+              <ol class="cal-actions" aria-label="Passos para calibrar a faixa">
+                <li class="cal-step">
+                  <span class="cal-step__num" aria-hidden="true">1</span>
+                  <div class="cal-step__body">
+                    <button type="button" class="btn cal-btn" id="range-begin-btn" data-command="range_begin" disabled>
+                      <svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>
+                      <span class="cal-btn__label">Iniciar coleta de faixa</span>
+                    </button>
+                    <p>Começa a medir o tempo e o curso dos dois analógicos.</p>
+                  </div>
+                </li>
+                <li class="cal-step">
+                  <span class="cal-step__num" aria-hidden="true">2</span>
+                  <div class="cal-step__body">
+                    <button type="button" class="btn cal-btn" id="range-store-btn" data-command="range_store" disabled>
+                      <svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>
+                      <span class="cal-btn__label">Gravar faixa no controle</span>
+                    </button>
+                    <p>O servidor valida tempo e movimento antes de gravar.</p>
+                  </div>
+                </li>
+              </ol>
+            </section>
+
+            <section class="cal-col cal-col--memory" aria-labelledby="memory-col-title">
+              <div class="cal-col__head">
+                <div class="cal-col__heading">
+                  <span class="cal-col__icon" aria-hidden="true"><svg class="icon"><use href="#i-drive"/></svg></span>
+                  <div>
+                    <h3 id="memory-col-title">Memória</h3>
+                    <p>NVS, backups e gravação permanente.</p>
+                  </div>
+                </div>
+                <button type="button" class="btn btn--ghost btn--sm" id="query-nvs-btn" title="Consultar o estado atual da memória NVS no controle">
+                  <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+                  <span>Consultar NVS</span>
+                </button>
+              </div>
+
+              <div class="nvs-readout" id="nvs-readout" data-mode="unknown">
+                <span class="nvs-readout__glyph" aria-hidden="true"><svg class="icon"><use href="#i-chip"/></svg></span>
+                <div class="nvs-readout__copy">
+                  <span class="nvs-readout__label">Status NVS</span>
+                  <strong id="nvs-label">—</strong>
+                  <span class="nvs-readout__detail" id="nvs-detail">Aguardando controle</span>
+                </div>
+              </div>
+
+              <div class="memory-actions">
+                <button type="button" class="btn btn--outline btn--block" id="backup-flash-btn" data-command="backup_flash" disabled>
+                  <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+                  <span class="cal-btn__label">Ler backup da memória</span>
+                </button>
+                <button type="button" class="btn btn--primary btn--block" id="save-permanent-btn" data-command="save_permanent" disabled>
+                  <svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>
+                  <span class="cal-btn__label">Salvar permanentemente no controle</span>
+                </button>
+                <button type="button" class="btn btn--danger btn--block" id="reset-device-btn" data-command="reset_device" disabled>
+                  <svg class="icon" aria-hidden="true"><use href="#i-power"/></svg>
+                  <span class="cal-btn__label">Reiniciar controle (descartar alterações temporárias)</span>
+                </button>
+              </div>
+
+              <div class="flash-result" id="flash-result" hidden>
+                <div class="flash-result__top">
+                  <span class="flash-result__title" id="flash-result-title">Backup lido da memória</span>
+                  <span class="flash-result__size" id="flash-result-size">—</span>
+                </div>
+                <div class="flash-result__row">
+                  <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>
+                  <code id="flash-result-file">—</code>
+                </div>
+                <div class="flash-result__row flash-result__row--hash">
+                  <span class="flash-result__sha-label">SHA-256</span>
+                  <code id="flash-result-sha">—</code>
+                </div>
+              </div>
+
+              <div class="backups-block">
+                <div class="subhead">
+                  <h4>Backups recentes</h4>
+                  <span class="subhead__meta" id="backups-count"></span>
+                </div>
+                <ul class="backup-list" id="backup-list" aria-label="Backups recentes">
+                  <li class="backup-empty" id="backup-empty">Nenhum backup ainda.</li>
+                </ul>
+              </div>
+
+              <div class="eventlog-block">
+                <div class="subhead">
+                  <h4>Eventos recentes</h4>
+                  <span class="subhead__meta">últimas 5 ações</span>
+                </div>
+                <ol class="event-log" id="event-log" aria-label="Log de eventos recentes"></ol>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer shell">
+      <span>DS4 Studio</span>
+      <span class="site-footer__sep" aria-hidden="true"></span>
+      <span>Processamento local no seu PC</span>
+    </footer>
+  </div>
+
+  <!-- Notificações -->
+  <div class="toast-region" id="toast-region" aria-label="Notificações"></div>
+
+  <!-- Modal: Como usar -->
+  <dialog class="modal" id="howto-dialog" aria-labelledby="howto-title" aria-describedby="howto-lead">
+    <div class="modal__surface modal__surface--howto">
+      <button type="button" class="modal__close" id="howto-close-x" aria-label="Fechar guia">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+      <span class="modal__eyebrow">Guia rápido</span>
+      <h2 id="howto-title">Como usar o DS4 Studio</h2>
+      <p class="modal__lead" id="howto-lead">Do primeiro ajuste à gravação permanente, em cinco passos.</p>
+      <ol class="howto-steps">
+        <li>
+          <span class="howto-steps__num" aria-hidden="true">1</span>
+          <div>
+            <h3>Conecte o DualShock 4 por USB</h3>
+            <p>Use um cabo de dados. O status no topo muda para “Controle conectado”.</p>
+          </div>
+        </li>
+        <li>
+          <span class="howto-steps__num" aria-hidden="true">2</span>
+          <div>
+            <h3>Observe o feedback ao vivo</h3>
+            <p>Os gráficos mostram onde o sinal bruto está, o que a calibração calcula e o que será enviado aos jogos.</p>
+          </div>
+        </li>
+        <li>
+          <span class="howto-steps__num" aria-hidden="true">3</span>
+          <div>
+            <h3>Ajuste a zona morta e a curva</h3>
+            <p>Afaste a zona morta até o drift desaparecer, mantendo o centro estável. A saída final fica verde quando há sinal útil.</p>
+          </div>
+        </li>
+        <li>
+          <span class="howto-steps__num" aria-hidden="true">4</span>
+          <div>
+            <h3>Teste nos jogos com o controle virtual</h3>
+            <p>Ative o Controle virtual Xbox 360 (ViGEmBus). Zona morta, curva e centro são aplicados por XInput.</p>
+          </div>
+        </li>
+        <li>
+          <span class="howto-steps__num" aria-hidden="true">5</span>
+          <div>
+            <h3>Opcional: calibre no firmware e salve</h3>
+            <p>Use os comandos de fábrica para centro e faixa. Ao salvar permanentemente, um backup é criado antes da gravação.</p>
+          </div>
+        </li>
+      </ol>
+      <div class="modal__note">
+        <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+        <p>O firmware do DualShock 4 não aceita valores numéricos de zona morta ou curva. Esses ajustes ficam no software.</p>
+      </div>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--primary" id="howto-done-btn">Entendi</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal: confirmação customizada -->
+  <dialog class="modal" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description">
+    <div class="modal__surface modal__surface--confirm">
+      <div class="confirm__icon" id="confirm-icon" data-tone="amber" aria-hidden="true">
+        <svg class="icon"><use href="#i-alert"/></svg>
+      </div>
+      <h2 id="confirm-title">Confirmar ação</h2>
+      <p class="confirm__desc" id="confirm-description"></p>
+      <div class="confirm__detail" id="confirm-detail" hidden></div>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--outline" id="confirm-cancel-btn">Cancelar</button>
+        <button type="button" class="btn btn--primary" id="confirm-ok-btn">Confirmar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <noscript>
+    <div class="noscript">O DS4 Studio precisa de JavaScript ativado para exibir o feedback e controlar o DualShock 4.</div>
+  </noscript>
+
+<script src="/static/app.js" defer></script>
+</body>
+</html>

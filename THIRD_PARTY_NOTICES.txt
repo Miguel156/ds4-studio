@@ -1,0 +1,82 @@
+DS4 Studio 1.0.0
+Copyright (c) 2024 the_al (ds4-tools)
+Copyright (c) 2026 Miguel156 (DS4 Studio)
+
+DS4 Studio e uma interface nova para Windows, distribuida como fork do projeto
+ds4-tools. O projeto tambem usa ideias, comandos e documentacao do site
+DualShock Calibration GUI. Todos os creditos abaixo sao de seus autores.
+
+===============================================================================
+PROJETOS DE REFERENCIA / CODIGO DE PROTOCOLO
+===============================================================================
+
+ds4-tools
+  Autor: the_al (dualshock-tools)
+  Repositorio: https://github.com/dualshock-tools/ds4-tools
+  Commit de referencia: 94e8d94
+  Licenca: MIT (Copyright (c) 2024 the_al)
+  Observacao: o repositorio pai foi preservado em upstream/ds4-tools/ neste
+  fork, incluindo os scripts originais ds4-tool.py, ds4-calibration-tool.py,
+  ds5-calibration-tool.py e LICENSE.txt. Os comandos de memoria, NVS,
+  calibracao de centro/faixa e a leitura do flash mirror foram baseados
+  nesses scripts e no site do projeto.
+
+DualShock Calibration GUI
+  Repositorio: https://github.com/dualshock-tools/dualshock-tools.github.io
+  Site: https://dualshock-tools.github.io/
+  Licenca: MIT
+  Observacao: referencia de fluxo, comandos de feature report e comportamento
+  do firmware. O DS4 Studio nao incorpora o codigo do site; e uma
+  implementacao propria em Python e web local.
+
+===============================================================================
+DEPENDENCIAS DE EXECUCAO (instaladas separadamente pelo usuario)
+===============================================================================
+
+aiohttp
+  https://github.com/aio-libs/aiohttp
+  Licenca: Apache-2.0
+
+hidapi (cython-hidapi)
+  https://github.com/trezor/cython-hidapi
+  Licenca: multi-licenciado (GPL-3.0, licenca estilo BSD ou licenca original
+  do cython-hidapi; veja LICENSE.txt, LICENSE-bsd.txt e LICENSE-orig.txt no
+  repositorio). A biblioteca C hidapi de base e do projeto libusb/hidapi.
+  O DS4 Studio usa o pacote hidapi do PyPI (modulo Python "hid").
+
+vgamepad
+  https://github.com/yannbouteiller/vgamepad
+  Licenca: MIT
+  Depende do driver ViGEmBus e do ViGEmClient:
+    ViGEmBus   - https://github.com/nefarius/ViGEmBus   - BSD-3-Clause
+    ViGEmClient- https://github.com/nefarius/ViGEmClient- MIT
+  O driver ViGEmBus e um driver de kernel do Windows e nao e redistribuido
+  por este repositorio. Sua instalacao e opcional e feita pelo usuario.
+
+===============================================================================
+DEPENDENCIAS DE DESENVOLVIMENTO / TESTES (nao necessarias para executar)
+===============================================================================
+
+pytest
+  https://github.com/pytest-dev/pytest
+  Licenca: MIT
+
+Playwright for Python (opcional, usada em testes manuais de interface)
+  https://github.com/microsoft/playwright-python
+  Licenca: Apache-2.0
+
+===============================================================================
+OBSERVACOES
+===============================================================================
+
+- Os textos completos das licencas MIT e BSD-3-Clause dos projetos acima
+  estao disponiveis nos respectivos repositorios. A licenca MIT do projeto
+  pai ds4-tools esta preservada em upstream/ds4-tools/LICENSE.txt.
+- O codigo-fonte do DS4 Studio (app/, tests/, launch.py, interface web)
+  esta sob a licenca MIT, conforme o arquivo LICENSE na raiz deste
+  repositorio, com os direitos autorais do projeto original e das novas
+  contribuicoes indicados no topo.
+- DualShock, PlayStation e Sony sao marcas de seus respectivos donos. Xbox,
+  Windows e Microsoft sao marcas da Microsoft Corporation. Este projeto nao
+  e afiliado nem endossado pela Sony Interactive Entertainment ou pela
+  Nefarius Software Solutions.

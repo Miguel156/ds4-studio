@@ -5,6 +5,26 @@ import time
 from collections import deque
 from typing import Any
 
+from app.dependencies import DependencyManager
+
+
+def dependency_manager(raw=None, launcher=None, installer_path=None):
+    """Gerenciador deterministico para testes (sem tocar no driver real)."""
+    state = raw if raw is not None else {
+        "hidapi": True, "vgamepad": True, "vigem": {"installed": True, "running": True},
+    }
+    return DependencyManager(
+        probe=lambda: state,
+        launcher=launcher or (lambda path: True),
+        installer_path=installer_path,
+        frozen=False,
+        cache_seconds=0.0,
+    )
+
+
+def ready_dependencies():
+    return dependency_manager()
+
 
 def make_report(*, lx: int = 128, ly: int = 128, rx: int = 128, ry: int = 128,
                 l2: int = 0, r2: int = 0, b1: int = 0x08, b2: int = 0, b3: int = 0,

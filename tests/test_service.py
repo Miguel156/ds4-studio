@@ -6,7 +6,7 @@ import pytest
 import app.service as service_module
 from app.config_store import BackupStore, ConfigStore
 from app.service import DeviceService
-from tests.fakes import FakeDS4Device, FakeVirtualPad, make_report
+from tests.fakes import FakeDS4Device, FakeVirtualPad, dependency_manager, make_report, ready_dependencies
 
 
 def wait_for(predicate, timeout=3.0):
@@ -22,7 +22,7 @@ def wait_for(predicate, timeout=3.0):
 
 
 @contextmanager
-def running_service(tmp_path, device=None, pad=None):
+def running_service(tmp_path, device=None, pad=None, dependencies=None):
     dev = device or FakeDS4Device()
     config_store = ConfigStore(tmp_path / "data")
     backup_store = BackupStore(tmp_path / "data")
@@ -32,6 +32,7 @@ def running_service(tmp_path, device=None, pad=None):
         device_factory=lambda: dev,
         virtual_factory=lambda: virtual,
         reconnect_delay=0.05,
+        dependencies=dependencies or ready_dependencies(),
     )
     svc.start()
     try:
@@ -57,7 +58,12 @@ def test_connect_input_and_snapshot(tmp_path):
         assert snap["input"]["dpad"] == "down"
         assert snap["input"]["buttons"]["cross"] is True
         assert snap["sticks"]["left"]["processed"]["magnitude"] == pytest.approx((250 - 128) / 127, abs=1e-3)
-        assert set(snap) >= {"ts", "device", "input", "sticks", "virtual", "calibration"}
+        assert set(snap) >= {
+            "ts", "device", "input", "sticks", "virtual", "calibration",
+            "dependencies", "capabilities", "installer", "dependencies_alert",
+        }
+        assert snap["dependencies"]["hidapi"]["ok"] is True
+        assert snap["capabilities"]["virtual_pad"] is True
 
 
 def test_capture_center_uses_recent_average(tmp_path):
@@ -179,3 +185,81 @@ def test_range_collection_requires_movement(monkeypatch, tmp_path):
         snap = svc.get_snapshot()
         assert snap["calibration"]["range_active"] is False
         assert snap["calibration"]["modified"] is True
+
+
+def test_missing_vigem_blocks_virtual_until_embedded_installer_runs(tmp_path):
+    raw = {"hidapi": True, "vgamepad": True, "vigem": {"installed": False, "running": False}}
+    installer = tmp_path / "ViGEmBusSetup_test.exe"
+    installer.write_bytes(b"MZ fake installer")
+    launched = []
+
+    def launcher(path):
+        launched.append(path)
+        raw["vigem"] = {"installed": True, "running": True}
+        return True
+
+    deps = dependency_manager(raw, launcher=launcher, installer_path=installer)
+    with running_service(tmp_path, dependencies=deps) as (svc, dev, pad, config_store, backup_store):
+        snap = svc.get_snapshot()
+        assert snap["capabilities"]["live_feedback"] is True
+        assert snap["capabilities"]["virtual_pad"] is False
+        assert snap["dependencies"]["vigem"]["can_install"] is True
+        assert snap["virtual"]["available"] is False
+        assert "ViGEmBus" in snap["virtual"]["error"]
+        assert "Controle virtual" in snap["dependencies_alert"]
+
+        blocked = command(svc, "enable_virtual")
+        assert blocked["ok"] is False and "ViGEmBus" in blocked["error"]
+        assert pad.updates == []
+
+        installed = command(svc, "install_dependency", {"dependency": "vigem"})
+        assert installed["ok"] is True
+        assert launched == [installer]
+        assert "instalador" in installed["message"].lower()
+        assert wait_for(lambda: svc.get_snapshot()["capabilities"]["virtual_pad"], 1.0)
+        assert svc.get_snapshot()["dependencies_alert"] is None
+
+        enabled = command(svc, "enable_virtual")
+        assert enabled["ok"] is True
+        assert svc.get_snapshot()["virtual"]["available"] is True
+        assert command(svc, "disable_virtual")["ok"] is True
+
+
+def test_missing_hidapi_blocks_live_feedback_and_calibration(tmp_path):
+    raw = {"hidapi": False, "vgamepad": True, "vigem": {"installed": True, "running": True}}
+    calls = []
+
+    def factory():
+        calls.append("connect")
+        raise AssertionError("nao deveria abrir o dispositivo sem HIDAPI")
+
+    deps = dependency_manager(raw, installer_path=tmp_path / "missing-installer.exe")
+    svc = DeviceService(
+        ConfigStore(tmp_path / "data"), BackupStore(tmp_path / "data"),
+        device_factory=factory, virtual_factory=FakeVirtualPad,
+        reconnect_delay=0.02, dependencies=deps,
+    )
+    svc.start()
+    try:
+        assert wait_for(lambda: svc.get_snapshot()["device"]["status"] == "disconnected", 2.0)
+        time.sleep(0.1)
+        assert calls == []
+        snap = svc.get_snapshot()
+        assert snap["capabilities"]["live_feedback"] is False
+        assert snap["capabilities"]["firmware_calibration"] is False
+        assert snap["capabilities"]["virtual_pad"] is False
+        assert snap["dependencies"]["hidapi"]["ok"] is False
+        assert "HIDAPI" in snap["dependencies_alert"]
+        assert "HIDAPI" in snap["virtual"]["error"]
+        assert snap["device"]["connected"] is False
+        blocked = [
+            command(svc, "capture_center", {"stick": "left"}),
+            command(svc, "calibration", {"action": "center_begin"}),
+            command(svc, "backup_flash"),
+            command(svc, "enable_virtual"),
+        ]
+        assert all(result["ok"] is False for result in blocked)
+        recheck = command(svc, "recheck_dependencies")
+        assert recheck["ok"] is True and "HIDAPI" in recheck["message"]
+    finally:
+        svc.stop()

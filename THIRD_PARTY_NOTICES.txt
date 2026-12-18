@@ -1,4 +1,4 @@
-DS4 Studio 1.0.0
+DS4 Studio 1.1.0
 Copyright (c) 2024 the_al (ds4-tools)
 Copyright (c) 2026 Miguel156 (DS4 Studio)
 
@@ -50,8 +50,74 @@ vgamepad
   Depende do driver ViGEmBus e do ViGEmClient:
     ViGEmBus   - https://github.com/nefarius/ViGEmBus   - BSD-3-Clause
     ViGEmClient- https://github.com/nefarius/ViGEmClient- MIT
-  O driver ViGEmBus e um driver de kernel do Windows e nao e redistribuido
-  por este repositorio. Sua instalacao e opcional e feita pelo usuario.
+  O pacote vgamepad inclui binarios do cliente ViGEm e instaladores MSI;
+  no executavel portatil esses arquivos sao empacotados pelo PyInstaller.
+
+ViGEmBus - instalador oficial 1.22.0 incluido no executavel
+  https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0
+  Arquivo redistribuido sem modificacoes:
+    app/vendor/vigembus/ViGEmBus_1.22.0_x64_x86_arm64.exe
+  Tamanho: 6.278.576 bytes
+  SHA-256: 89220a7865076b342892f98865f3499fb7c4cfd673159e89d352c360fd014c6a
+  Assinatura Authenticode: valida, assinante
+    CN=Nefarius Software Solutions e.U., O=Nefarius Software Solutions e.U., C=AT
+  Licenca: BSD-3-Clause, Copyright (c) 2016-2020 Nefarius Software Solutions e.U.
+  O texto completo da licenca esta em app/vendor/vigembus/LICENSE.txt e tambem
+  e reproduzido abaixo. O instalador so e executado quando o usuario clica em
+  "Instalar ViGEmBus" e confirma o aviso; a instalacao no Windows exige
+  permissao de administrador (UAC). O driver e necessario para o controle
+  virtual Xbox 360 (XInput); HIDAPI e vgamepad vao incluidos no aplicativo.
+
+------------------------------------------------------------------------------
+BSD 3-Clause License - Nefarius Software Solutions e.U. (ViGEmBus)
+------------------------------------------------------------------------------
+
+BSD 3-Clause License
+
+Copyright (c) 2016-2020, Nefarius Software Solutions e.U.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+===============================================================================
+EMPACOTAMENTO E EXECUTAVEL PORTATIL
+===============================================================================
+
+PyInstaller 6.22.3
+  https://pyinstaller.org/  -  https://github.com/pyinstaller/pyinstaller
+  Licenca: GPLv2 com excecao para o bootloader, que permite distribuir
+  aplicativos empacotados sob outras licencas (incluindo software proprietario
+  ou MIT). O bootloader e os ganchos do PyInstaller foram usados apenas para
+  gerar o executavel; o codigo-fonte do DS4 Studio continua sob MIT.
+  O executavel portatil embute Python 3.14 (PSF License), aiohttp (Apache-2.0),
+  hidapi (ver acima), vgamepad (MIT), arquivos estaticos proprios e o instalador
+  oficial ViGEmBus 1.22.0 (BSD-3-Clause).
+
+Windows, Microsoft e marcas associadas sao marcas da Microsoft Corporation.
+O executavel nao e assinado digitalmente pelo projeto DS4 Studio.
 
 ===============================================================================
 DEPENDENCIAS DE DESENVOLVIMENTO / TESTES (nao necessarias para executar)
@@ -70,7 +136,8 @@ OBSERVACOES
 ===============================================================================
 
 - Os textos completos das licencas MIT e BSD-3-Clause dos projetos acima
-  estao disponiveis nos respectivos repositorios. A licenca MIT do projeto
+  estao disponiveis nos respectivos repositorios, com a BSD-3-Clause do
+  ViGEmBus tambem em app/vendor/vigembus/LICENSE.txt. A licenca MIT do projeto
   pai ds4-tools esta preservada em upstream/ds4-tools/LICENSE.txt.
 - O codigo-fonte do DS4 Studio (app/, tests/, launch.py, interface web)
   esta sob a licenca MIT, conforme o arquivo LICENSE na raiz deste

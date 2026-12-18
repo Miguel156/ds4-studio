@@ -10,6 +10,9 @@ data/logs/
 *.log
 .tmp/
 pip-ephem-wheel-cache-*/
+pip-install-*/
+pip-unpack-*/
+pip-metadata-*/
 *.egg-info/
 .coverage
 htmlcov/

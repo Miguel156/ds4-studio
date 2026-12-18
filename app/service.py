@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import concurrent.futures
 import copy
-import importlib.util
 import logging
 import queue
 import threading
@@ -12,6 +11,7 @@ from collections import deque
 from typing import Any, Callable
 
 from . import ds4
+from .dependencies import DependencyManager
 from .processing import STICKS, process_stick
 from .virtual_pad import VirtualXboxPad
 
@@ -40,12 +40,14 @@ class DeviceService:
     def __init__(self, config_store, backup_store,
                  device_factory: Callable[[], Any] | None = None,
                  virtual_factory: Callable[[], Any] | None = None,
-                 reconnect_delay: float = 0.8):
+                 reconnect_delay: float = 0.8,
+                 dependencies: DependencyManager | None = None):
         self.config_store = config_store
         self.backup_store = backup_store
         self._device_factory = device_factory or ds4.open_first_device
         self._virtual_factory = virtual_factory or VirtualXboxPad
         self._reconnect_delay = reconnect_delay
+        self._deps = dependencies or DependencyManager()
         self._lock = threading.RLock()
         self._commands: queue.Queue = queue.Queue()
         self._stop_event = threading.Event()
@@ -76,7 +78,6 @@ class DeviceService:
         self._virtual = None
         self._virtual_enabled = False
         self._virtual_error: str | None = None
-        self._virtual_available = importlib.util.find_spec("vgamepad") is not None
 
     # ------------------------------------------------------------------ ciclo de vida
     def start(self) -> None:
@@ -131,6 +132,14 @@ class DeviceService:
             self._drain_commands()
 
     def _try_connect(self) -> None:
+        capability = self._deps.snapshot()["capabilities"]
+        if not capability.get("live_feedback"):
+            self._set_offline(
+                "disconnected",
+                "HIDAPI ausente: a leitura do controle e a calibração estão bloqueadas. "
+                "Use o painel Dependências para ver como resolver.",
+            )
+            return
         try:
             dev = self._device_factory()
             info = dev.identify()
@@ -310,9 +319,23 @@ class DeviceService:
             return self._cmd_reset_device()
         if name == "calibration":
             return self._cmd_calibration(payload)
+        if name == "install_dependency":
+            return self._deps.install(str(payload.get("dependency", "vigem")))
+        if name == "recheck_dependencies":
+            self._deps.invalidate()
+            snap = self._deps.snapshot(force=True)
+            return {
+                "ok": True,
+                "message": "Dependências verificadas." if not snap["alert"] else snap["alert"],
+            }
         return {"ok": False, "error": f"Comando desconhecido: {name}"}
 
     def _require_device(self):
+        if not self._deps.snapshot()["capabilities"].get("live_feedback"):
+            raise ds4.DS4Error(
+                "HIDAPI ausente: leitura, ajustes e calibração no controle estão bloqueados. "
+                "Veja o painel Dependências."
+            )
         with self._lock:
             if not self._connected or self._dev is None:
                 raise ds4.DS4Error("Controle desconectado. Conecte o DualShock 4 por USB.")
@@ -355,6 +378,10 @@ class DeviceService:
                 "message": "Centro em software atualizado com a media recente."}
 
     def _cmd_enable_virtual(self) -> dict[str, Any]:
+        deps = self._deps.snapshot(force=True)["dependencies"]
+        blocked = self._virtual_dependency_error(deps)
+        if blocked:
+            return {"ok": False, "error": blocked}
         with self._lock:
             if not self._connected:
                 return {"ok": False, "error": "Conecte o controle por USB antes de ativar o controle virtual."}
@@ -378,11 +405,36 @@ class DeviceService:
         with self._lock:
             pad, self._virtual = self._virtual, None
             self._virtual_enabled = False
+            self._virtual_error = None
         if pad is not None:
             try:
                 pad.close()
             except Exception:
                 pass
+
+    def _virtual_dependency_error(self, deps: dict[str, Any]) -> str | None:
+        if not deps.get("hidapi", {}).get("ok"):
+            return (
+                "Controle virtual indisponível: a dependência HIDAPI está ausente. "
+                + (deps.get("hidapi", {}).get("hint") or "")
+            ).strip()
+        if not deps.get("vgamepad", {}).get("ok"):
+            return (
+                "Controle virtual indisponível: a biblioteca vgamepad não está instalada. "
+                + (deps.get("vgamepad", {}).get("hint") or "")
+            ).strip()
+        vigem = deps.get("vigem", {})
+        if not vigem.get("running"):
+            if vigem.get("installed"):
+                return (
+                    "Controle virtual indisponível: o driver ViGEmBus está instalado, mas o serviço "
+                    "não está em execução. Use Instalar/Reparar ViGEmBus em Dependências ou reinicie o PC."
+                )
+            return (
+                "Controle virtual indisponível: o driver ViGEmBus não está instalado. "
+                "Use o botão Instalar ViGEmBus no painel Dependências (o instalador oficial está incluído)."
+            )
+        return None
 
     def _backup_device_info(self) -> dict[str, Any]:
         info = self._info or {}
@@ -524,11 +576,17 @@ class DeviceService:
 
     # ------------------------------------------------------------------ snapshot
     def get_snapshot(self) -> dict[str, Any]:
+        dep_snapshot = self._deps.snapshot()
+        dependencies = copy.deepcopy(dep_snapshot["dependencies"])
+        capabilities = dict(dep_snapshot["capabilities"])
+        installer = copy.deepcopy(dep_snapshot["installer"])
+        dependency_alert = dep_snapshot["alert"]
         with self._lock:
             center_samples = self._center_samples
             range_active = self._range_active
             elapsed = round(time.monotonic() - self._range_started_at, 2) if range_active else 0.0
             motion_ok = self._range_motion_ok_locked() if range_active else False
+            virtual_error = self._virtual_error or self._virtual_dependency_error(dependencies)
             return {
                 "ts": time.time(),
                 "device": {
@@ -539,9 +597,14 @@ class DeviceService:
                 "input": copy.deepcopy(self._input),
                 "sticks": copy.deepcopy(self._sticks),
                 "virtual": {
-                    "enabled": self._virtual_enabled, "available": self._virtual_available,
-                    "error": self._virtual_error, "name": "Xbox 360 (ViGEmBus)",
+                    "enabled": self._virtual_enabled,
+                    "available": bool(capabilities.get("virtual_pad")),
+                    "error": virtual_error, "name": "Xbox 360 (ViGEmBus)",
                 },
+                "dependencies": dependencies,
+                "capabilities": capabilities,
+                "installer": installer,
+                "dependencies_alert": dependency_alert,
                 "calibration": {
                     "center_active": self._center_active, "center_samples": center_samples,
                     "range_active": range_active, "range_elapsed": elapsed,

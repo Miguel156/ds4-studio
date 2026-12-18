@@ -352,6 +352,41 @@
     virtualState: $('virtual-state'),
     virtualError: $('virtual-error'),
     virtualErrorText: $('virtual-error-text'),
+    virtualInstallBtn: $('virtual-install-btn'),
+    virtualInstallLabel: $('virtual-install-label'),
+    dependenciesPanel: $('dependencies-panel'),
+    depsAlert: $('deps-alert'),
+    depsAlertText: $('deps-alert-text'),
+    depsNote: $('deps-note'),
+    recheckDepsBtn: $('recheck-deps-btn'),
+    installVigemBtn: $('install-vigem-btn'),
+    installVigemLabel: $('install-vigem-label'),
+    depItems: {
+      hidapi: {
+        row: $('dep-hidapi'),
+        status: $('dep-hidapi-status'),
+        detail: $('dep-hidapi-detail'),
+        hint: $('dep-hidapi-hint'),
+      },
+      vgamepad: {
+        row: $('dep-vgamepad'),
+        status: $('dep-vgamepad-status'),
+        detail: $('dep-vgamepad-detail'),
+        hint: $('dep-vgamepad-hint'),
+      },
+      vigem: {
+        row: $('dep-vigem'),
+        status: $('dep-vigem-status'),
+        detail: $('dep-vigem-detail'),
+        hint: $('dep-vigem-hint'),
+      },
+    },
+    blockLiveFeedback: $('block-live-feedback'),
+    blockLiveFeedbackText: $('block-live-feedback-text'),
+    blockSettings: $('block-settings'),
+    blockSettingsText: $('block-settings-text'),
+    blockFirmware: $('block-firmware'),
+    blockFirmwareText: $('block-firmware-text'),
     calAccessBadge: $('cal-access-badge'),
     calAccessText: $('cal-access-text'),
     centerStatus: $('center-status'),
@@ -513,6 +548,24 @@
     if (!linkOnline() || !state.wsState) return {};
     const virtual = state.wsState.virtual;
     return virtual && typeof virtual === 'object' ? virtual : {};
+  }
+
+  function getDependencies() {
+    if (!linkOnline() || !state.wsState) return null;
+    const dependencies = state.wsState.dependencies;
+    return dependencies && typeof dependencies === 'object' ? dependencies : null;
+  }
+
+  function getCapabilities() {
+    if (!linkOnline() || !state.wsState) return null;
+    const capabilities = state.wsState.capabilities;
+    return capabilities && typeof capabilities === 'object' ? capabilities : null;
+  }
+
+  function capability(name, fallback = true) {
+    const capabilities = getCapabilities();
+    if (!capabilities || !(name in capabilities)) return fallback;
+    return capabilities[name] !== false;
   }
 
   function centerSamplesCount() {
@@ -1455,7 +1508,7 @@
     const busy = state.busy === 'virtual';
     const virtual = getVirtual();
     const enabled = !!(online && virtual.enabled);
-    const available = virtual.available === true;
+    const available = virtual.available === true && capability('virtual_pad', true);
     const hasState = linkOnline() && state.wsState && state.wsState.virtual && typeof state.wsState.virtual === 'object';
 
     toggleClass(ui.virtualCard, 'is-on', enabled);
@@ -1483,6 +1536,109 @@
     setAttr(ui.virtualSwitch, 'aria-describedby', errorText ? 'virtual-desc virtual-error' : 'virtual-desc');
   }
 
+  function renderDependencies() {
+    if (!ui.dependenciesPanel) return;
+    const online = linkOnline();
+    const ws = online && state.wsState && typeof state.wsState === 'object' ? state.wsState : null;
+    const deps = getDependencies();
+    const caps = getCapabilities();
+    const installer = ws && ws.installer && typeof ws.installer === 'object' ? ws.installer : {};
+    const busy = state.busy !== null;
+
+    for (const key of ['hidapi', 'vgamepad', 'vigem']) {
+      const refs = ui.depItems[key];
+      if (!refs || !refs.row) continue;
+      const item = deps && deps[key] && typeof deps[key] === 'object' ? deps[key] : null;
+      let visual = 'checking';
+      if (online && item) {
+        if (item.ok === true) visual = 'ok';
+        else if (key === 'vigem' && item.installed === true) visual = 'warn';
+        else visual = 'missing';
+      }
+      refs.row.setAttribute('data-state', visual);
+      setText(
+        refs.status,
+        item
+          ? String(item.status || (visual === 'ok' ? 'OK' : visual === 'warn' ? 'Instalado, parado' : 'Ausente'))
+          : (online ? 'Verificando…' : 'Sem conexão'),
+      );
+      if (item) {
+        if (item.detail) setText(refs.detail, String(item.detail));
+        const hint = item.hint ? String(item.hint) : '';
+        setHidden(refs.hint, !hint);
+        setText(refs.hint, hint);
+      } else {
+        setHidden(refs.hint, true);
+        setText(refs.hint, '');
+      }
+    }
+
+    const hidItem = deps && deps.hidapi ? deps.hidapi : null;
+    const vgpItem = deps && deps.vgamepad ? deps.vgamepad : null;
+    const vigemItem = deps && deps.vigem ? deps.vigem : null;
+    const installerBusy = busy || installer.busy === true;
+    const showInstall = !!(
+      online && vigemItem && vigemItem.can_install && !vigemItem.running
+      && vgpItem && vgpItem.ok && installer.available !== false
+    );
+    const installLabel = vigemItem && vigemItem.installed ? 'Reparar ViGEmBus' : 'Instalar ViGEmBus';
+
+    setHidden(ui.installVigemBtn, !showInstall);
+    if (ui.installVigemBtn) {
+      ui.installVigemBtn.disabled = installerBusy;
+      ui.installVigemBtn.classList.toggle('is-busy', state.busy === 'install_dependency');
+      if (state.busy === 'install_dependency') setAttr(ui.installVigemBtn, 'aria-busy', 'true');
+      else removeAttr(ui.installVigemBtn, 'aria-busy');
+    }
+    setText(ui.installVigemLabel, installLabel);
+
+    const showVirtualInstall = showInstall && !!(hidItem && hidItem.ok);
+    setHidden(ui.virtualInstallBtn, !showVirtualInstall);
+    if (ui.virtualInstallBtn) {
+      ui.virtualInstallBtn.disabled = installerBusy;
+      ui.virtualInstallBtn.classList.toggle('is-busy', state.busy === 'install_dependency');
+    }
+    setText(ui.virtualInstallLabel, installLabel);
+
+    const alert = ws && ws.dependencies_alert ? String(ws.dependencies_alert).trim() : '';
+    setHidden(ui.depsAlert, !alert);
+    setText(ui.depsAlertText, alert);
+
+    let note = '';
+    let tone = 'info';
+    if (installer.error) {
+      note = String(installer.error);
+      tone = 'error';
+    } else if (installer.message && !(caps && caps.virtual_pad === true)) {
+      note = String(installer.message);
+    }
+    setHidden(ui.depsNote, !note);
+    setText(ui.depsNote, note);
+    if (note) setAttr(ui.depsNote, 'data-tone', tone);
+
+    if (!deps || !caps) ui.dependenciesPanel.setAttribute('data-state', 'checking');
+    else if (caps.live_feedback === false) ui.dependenciesPanel.setAttribute('data-state', 'blocked');
+    else if (alert || caps.virtual_pad === false) ui.dependenciesPanel.setAttribute('data-state', 'attention');
+    else ui.dependenciesPanel.setAttribute('data-state', 'ok');
+
+    const liveMessage = hidItem
+      ? [hidItem.detail, hidItem.hint].filter(Boolean).join(' ')
+      : 'HIDAPI ausente: o feedback ao vivo, os ajustes e a calibração ficam bloqueados até a dependência ser instalada.';
+    const liveBlocked = !!(online && caps && caps.live_feedback === false);
+    setHidden(ui.blockLiveFeedback, !liveBlocked);
+    setText(ui.blockLiveFeedbackText, liveMessage);
+    setHidden(ui.blockSettings, !liveBlocked);
+    setText(ui.blockSettingsText, liveMessage);
+    const firmwareBlocked = !!(online && caps && caps.firmware_calibration === false);
+    setHidden(ui.blockFirmware, !firmwareBlocked);
+    setText(ui.blockFirmwareText, liveMessage);
+
+    if (ui.recheckDepsBtn) {
+      ui.recheckDepsBtn.disabled = !online || busy || state.configLoaded === false;
+      ui.recheckDepsBtn.classList.toggle('is-busy', state.busy === 'recheck_dependencies');
+    }
+  }
+
   /* ======================================================================
      Interatividade / estados desabilitados
      ====================================================================== */
@@ -1495,7 +1651,7 @@
   }
 
   function refreshInteractivity() {
-    const online = linkOnline() && state.configLoaded;
+    const online = linkOnline() && state.configLoaded && capability('live_feedback', true);
     const busy = state.busy !== null;
     const connected = online && isConnected();
     const original = online && isOriginal();
@@ -1560,6 +1716,7 @@
     renderObserved();
     renderCalibrationState();
     refreshInteractivity();
+    renderDependencies();
     drawGauge('left', previews.left);
     drawGauge('right', previews.right);
   }
@@ -2086,13 +2243,58 @@
     });
   }
 
+  function recheckDependencies() {
+    if (state.busy || !linkOnline()) return;
+    performAction('recheck_dependencies', async () => {
+      const data = await postCommand('recheck_dependencies');
+      const message = String(data.message || '').trim();
+      if (message && message !== 'Dependências verificadas.') showToast(message, 'warning');
+      else showToast('Dependências verificadas: tudo certo.', 'success');
+    });
+  }
+
+  async function requestInstallVigem() {
+    if (state.busy || !linkOnline()) return;
+    const deps = getDependencies();
+    const vigem = deps && deps.vigem ? deps.vigem : null;
+    if (!vigem || !vigem.can_install) {
+      showToast('O instalador do ViGEmBus não está disponível neste pacote.', 'warning');
+      return;
+    }
+    if (vigem.running) {
+      showToast('O driver ViGEmBus já está instalado e em execução.', 'info');
+      return;
+    }
+    const repair = vigem.installed === true;
+    const confirmed = await openConfirm({
+      title: repair ? 'Reparar o driver ViGEmBus?' : 'Instalar o driver ViGEmBus?',
+      description: 'O controle virtual Xbox 360 precisa do driver ViGEmBus instalado e em execução. O instalador oficial incluído neste aplicativo será aberto.',
+      detail: 'O Windows pedirá permissão de administrador (UAC). Conclua o instalador e aguarde a verificação automática; se necessário, reinicie o computador. Sem o driver, o controle virtual fica bloqueado. HIDAPI e vgamepad já vão incluídos no executável.',
+      confirmLabel: repair ? 'Abrir instalador' : 'Instalar ViGEmBus',
+      cancelLabel: 'Cancelar',
+      icon: 'download',
+      tone: 'amber',
+    });
+    if (!confirmed || state.busy) return;
+    performAction('install_dependency', async () => {
+      const data = await postCommand('install_dependency', { dependency: 'vigem' });
+      if (data.installer && state.wsState && typeof state.wsState === 'object') {
+        state.wsState.installer = data.installer;
+      }
+      showToast(data.message || 'Instalador do ViGEmBus aberto.', 'success');
+    });
+  }
+
   function toggleVirtual() {
     if (state.busy || !linkOnline() || !state.wsState) return;
     const virtual = getVirtual();
     const enabled = !!virtual.enabled;
     const available = virtual.available === true;
     if (!enabled && !available) {
-      showToast('O controle virtual não está disponível. Instale o driver ViGEmBus para ativá-lo.', 'warning');
+      showToast(
+        virtual.error || 'O controle virtual não está disponível. Instale o driver ViGEmBus para ativá-lo.',
+        'warning',
+      );
       return;
     }
     const target = !enabled;
@@ -2362,6 +2564,19 @@
     ui.savePermanentBtn.addEventListener('click', requestSavePermanent);
     ui.resetDeviceBtn.addEventListener('click', requestResetDevice);
     ui.virtualSwitch.addEventListener('click', toggleVirtual);
+    if (ui.recheckDepsBtn) ui.recheckDepsBtn.addEventListener('click', recheckDependencies);
+    if (ui.installVigemBtn) ui.installVigemBtn.addEventListener('click', requestInstallVigem);
+    if (ui.virtualInstallBtn) ui.virtualInstallBtn.addEventListener('click', requestInstallVigem);
+    for (const button of document.querySelectorAll('[data-focus-deps]')) {
+      button.addEventListener('click', () => {
+        if (!ui.dependenciesPanel) return;
+        ui.dependenciesPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        window.setTimeout(() => {
+          const target = ui.installVigemBtn && !ui.installVigemBtn.hidden ? ui.installVigemBtn : ui.recheckDepsBtn;
+          if (target) target.focus({ preventScroll: true });
+        }, 300);
+      });
+    }
     ui.actionButtons.center_begin.addEventListener('click', () =>
       runCalibration('center_begin', 'Coleta de centro iniciada. Posicione os analógicos no repouso e capture as amostras.'),
     );

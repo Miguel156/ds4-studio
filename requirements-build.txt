@@ -1,0 +1,3 @@
+# Dependencias para gerar o executavel Windows (nao necessarias para usar o app).
+-r requirements.txt
+pyinstaller==6.22.3

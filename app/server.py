@@ -9,13 +9,14 @@ from typing import Any
 
 from aiohttp import WSMsgType, web
 
-from . import __version__
+from . import __version__, paths
 from .config_store import BackupStore, ConfigStore
+from .dependencies import DependencyManager
 from .service import DeviceService
 
 log = logging.getLogger(__name__)
 APP_NAME = "DS4 Studio"
-STATIC_DIR = Path(__file__).resolve().parent / "static"
+STATIC_DIR = paths.static_dir()
 INDEX_FILE = STATIC_DIR / "index.html"
 
 
@@ -107,12 +108,14 @@ def _json_error(message: str, status: int = 400) -> web.Response:
 
 
 def create_app(data_dir: str | Path | None = None,
-               device_factory=None, virtual_factory=None) -> web.Application:
-    data_path = Path(data_dir) if data_dir is not None else (Path(__file__).resolve().parent.parent / "data")
+               device_factory=None, virtual_factory=None,
+               dependency_manager: DependencyManager | None = None) -> web.Application:
+    data_path = Path(data_dir) if data_dir is not None else paths.default_data_dir()
     config_store = ConfigStore(data_path)
     backup_store = BackupStore(data_path)
     service = DeviceService(config_store, backup_store,
-                            device_factory=device_factory, virtual_factory=virtual_factory)
+                            device_factory=device_factory, virtual_factory=virtual_factory,
+                            dependencies=dependency_manager)
     hub = WebSocketHub()
 
     app = web.Application()
@@ -151,6 +154,7 @@ def create_app(data_dir: str | Path | None = None,
         return web.json_response({
             "ok": True, "status": "ok", "app": APP_NAME, "version": __version__,
             "connected": snap["device"]["connected"], "virtual_enabled": snap["virtual"]["enabled"],
+            "packaged": paths.is_frozen(), "dependencies_ok": snap["dependencies_alert"] is None,
         })
 
     async def get_state(request: web.Request) -> web.Response:
@@ -248,7 +252,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--data-dir", default=None)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    app = create_app(args.data_dir)
+    app = create_app(args.data_dir or paths.default_data_dir())
     web.run_app(app, host=args.host, port=args.port, print=None, access_log=None)
 
 

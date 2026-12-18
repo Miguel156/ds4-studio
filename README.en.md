@@ -17,12 +17,14 @@
 
 | | |
 | --- | --- |
-| **Version** | 1.0.0 |
+| **Version** | 1.1.0 |
 | **Platform** | Windows 10 and 11 (x64) |
 | **Controller** | DualShock 4 v1/v2 over USB (`054C:05C4` and `054C:09CC`) |
 | **Driver** | Standard Windows HID (`HidUsb`); no Zadig and no driver replacement |
-| **Interface** | Python 3.11+ (`aiohttp`) + local web page in a Chrome or Edge app window |
+| **Execution** | **Portable, Python-free executable** at [`assets/DS4-Studio-1.1.0.exe`](assets/DS4-Studio-1.1.0.exe) (21.8 MB); or source code with Python 3.11+ |
+| **Interface** | Local web page (`aiohttp`) in a Chrome or Edge app window |
 | **Game output** | Optional virtual Xbox 360 controller through ViGEmBus/vgamepad (XInput) |
+| **Dependencies** | HIDAPI and vgamepad bundled in the executable; official ViGEmBus 1.22.0 driver installer embedded and launchable from the UI |
 | **Controller memory** | NVS status, 2048-byte flash mirror backups and permanent save with automatic backup |
 | **Interface language** | Brazilian Portuguese (the UI); documentation is available in English and Portuguese |
 | **License** | MIT |
@@ -38,6 +40,36 @@ This repository is a **fork of [dualshock-tools/ds4-tools](https://github.com/du
 the_al's original project remains the reference for the protocol and scripts;
 the original files are preserved in [`upstream/ds4-tools/`](upstream/ds4-tools/).
 The interface, local server and processing layer are new.
+
+## What is new in 1.1.0
+
+- **Scroll fixed:** the **Feedback ao vivo** (Live feedback) panel is no longer
+  stuck (`position: sticky`) over the calibration section as you scroll down.
+  It now scrolls with the page at any window height.
+- **Portable executable without Python:**
+  [`assets/DS4-Studio-1.1.0.exe`](assets/DS4-Studio-1.1.0.exe) bundles Python
+  3.14, `aiohttp`, HIDAPI, `vgamepad`, the interface and the official ViGEmBus
+  installer in a single Windows x64 `.exe`. No Python, pip or dependency
+  installation is required. Its SHA-256 is in
+  [`assets/DS4-Studio-1.1.0.sha256.txt`](assets/DS4-Studio-1.1.0.sha256.txt).
+- **Dependencies panel, warnings and blocking:** the app checks HIDAPI,
+  `vgamepad` and the **ViGEmBus** driver service. If a dependency is missing,
+  the parts that rely on it are blocked with an explicit warning:
+  - without **HIDAPI**, live feedback, manual tuning and controller
+    calibration/writes are blocked;
+  - without **vgamepad** or a running **ViGEmBus** driver, the virtual Xbox 360
+    controller is blocked, the switch is disabled and the UI explains why.
+    The server also refuses the command.
+- **Embedded dependency installer:** the executable embeds the official
+  **ViGEmBus 1.22.0** installer (signed by Nefarius Software Solutions). In
+  **Dependências → Instalar ViGEmBus**, the app warns that the driver is
+  required for the virtual controller, asks for confirmation and opens the
+  installer with administrator elevation (UAC). The status is checked
+  automatically; nothing is opened if the driver is already running. HIDAPI
+  and `vgamepad` are already bundled in the `.exe`.
+- **First-run notice:** the executable is not code-signed, so Windows
+  SmartScreen may show "Windows protected your PC". If you downloaded it from
+  this repository, verify the SHA-256 and choose **More info → Run anyway**.
 
 ## The most important point: firmware vs. software
 
@@ -64,7 +96,12 @@ that mirror.
 - **Live feedback** — two circular `canvas` gauges with raw (orange), calibrated
   (cyan) and final output (green) positions, dashed deadzone circle, X/Y
   readings, magnitude, L2/R2 bars and a map of every button. Smooth updates at
-  about 30 Hz over WebSocket.
+  about 30 Hz over WebSocket. The panel scrolls with the page and no longer
+  overlaps the calibration section.
+- **Dependencies and safe blocking** — panel showing HIDAPI, `vgamepad` and
+  ViGEmBus state, warnings that they are required for correct operation,
+  blocking in both UI and server for affected parts and an **Instalar ViGEmBus**
+  button for the official installer embedded in the executable.
 - **Radial deadzone** — 0–50% slider with rescaling that keeps full travel up
   to the limit; independent per stick.
 - **Response curve** — exponent from 0.5 to 4.0 to tune precision near center
@@ -86,7 +123,7 @@ that mirror.
   confirmation dialogs, toasts, event log, responsive layout and keyboard
   support (`S`/`W` during center collection, arrow keys between stick tabs).
 - **Privacy** — local server only, no telemetry and no external network calls.
-- **Quality** — 42 automated `pytest` tests and a GitHub Actions workflow for
+- **Quality** — 50 automated `pytest` tests and a GitHub Actions workflow for
   Windows.
 
 ## Screenshots
@@ -95,24 +132,73 @@ that mirror.
 | :---: | :---: |
 | ![Center and range calibration, memory, backups and NVS status](docs/screenshots/03-calibracao-memoria.png) | ![Five-step How to use dialog](docs/screenshots/04-como-usar.png) |
 
+| ViGEmBus missing: warning and installation | Embedded installer confirmation |
+| :---: | :---: |
+| ![Dependencies panel with the ViGEmBus driver missing and the Instalar ViGEmBus button](docs/screenshots/06-dependencias-vigembus-ausente.png) | ![Confirmation dialog explaining UAC and the block without the driver](docs/screenshots/07-confirmar-instalacao-vigembus.png) |
+| **Live feedback blocked without HIDAPI** | **Scroll fixed in 1.1.0** |
+| ![Screen without HIDAPI: feedback, tuning and calibration blocked, controls disabled and warning in the Dependencies panel](docs/screenshots/09-bloqueio-hidapi.png) | ![Scrolled page with the feedback panel following scroll without overlapping calibration](docs/screenshots/05-rolagem-feedback.png) |
+
 More screenshots are available in [`docs/screenshots/`](docs/screenshots/),
-including the full page (`01-visao-geral.png`).
+including the full page (`01-visao-geral.png`), the installer-opened notice
+(`08-aviso-instalador-aberto.png`) and the top with the dependencies panel
+(`02-topo.png`).
 
 ## Requirements
 
 - Windows 10 or 11 (x64).
 - A genuine DualShock 4 v1 or v2 connected with a **data USB cable** (charge-only
   cables will not work).
-- Python 3.11 or newer (tested on Python 3.14).
+- **Portable executable:** no Python or Python packages need to be installed.
+  Download `assets/DS4-Studio-1.1.0.exe` and run it.
+- **Source code only:** Python 3.11 or newer (tested on Python 3.14) and the
+  packages from `requirements.txt`.
 - Google Chrome or Microsoft Edge for the app window. If neither is available,
   the launcher falls back to your default browser.
-- Optional: [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases) for the
-  virtual Xbox 360 controller. The app does not install drivers; if ViGEmBus is
-  already running, the virtual controller works without administrator
-  privileges.
+- **Dependencies checked by the app:**
+  - **HIDAPI** — DualShock 4 input and memory/calibration commands. Bundled in
+    the `.exe`; in source mode install with `pip install -r requirements.txt`.
+  - **vgamepad** — library that forwards data to the virtual Xbox 360
+    controller. Bundled in the `.exe`; in source mode it comes from
+    `requirements.txt`.
+  - **ViGEmBus driver** — required for the virtual Xbox 360 controller
+    (XInput). It is an external kernel driver; the official 1.22.0 installer is
+    embedded in the `.exe` and can be opened from **Dependências → Instalar
+    ViGEmBus** (requires administrator elevation/UAC). If the driver is
+    already running, the virtual controller works without prompting for admin.
+    **Without it, the virtual controller is blocked**; reading, calibrating
+    and backing up the physical controller do not depend on ViGEmBus.
 - You do **not** need to install Zadig or replace the controller driver.
 
 ## Installation
+
+### Option A — portable executable (recommended, no Python)
+
+1. Download [`assets/DS4-Studio-1.1.0.exe`](assets/DS4-Studio-1.1.0.exe) or the
+   asset attached to the [v1.1.0 release](https://github.com/Miguel156/ds4-studio/releases/tag/v1.1.0).
+   The file is 21,782,116 bytes with SHA-256
+   `50cdfe753885225ea445281d46c4e1f8b095acc8309f7ef025de550732fa0dab`.
+2. Verify the hash (optional, recommended):
+
+   ```powershell
+   Get-FileHash .\DS4-Studio-1.1.0.exe -Algorithm SHA256
+   ```
+
+   It must match
+   [`assets/DS4-Studio-1.1.0.sha256.txt`](assets/DS4-Studio-1.1.0.sha256.txt).
+3. Double-click the `.exe`. It extracts its files to the user's temporary
+   folder, starts the local server at `http://127.0.0.1:8765/` and opens the
+   app window in Chrome or Edge. If an instance is already running, the
+   executable simply opens another window.
+4. Open the **Dependências** panel at the top: HIDAPI and `vgamepad` should
+   read **Incluída** (Bundled). To use the virtual controller, the **Driver
+   ViGEmBus** must read **Em execução** (Running); if it is missing, click
+   **Instalar ViGEmBus** and finish the wizard with administrator permission.
+
+The executable's data lives in `%LOCALAPPDATA%\DS4 Studio\data\` (configuration,
+backups and logs). The first extraction may take a few seconds. Python, `pip`,
+Git or installing the app are not required.
+
+### Option B — from source code
 
 ```powershell
 git clone https://github.com/Miguel156/ds4-studio.git
@@ -132,6 +218,9 @@ the `.cmd` launcher:
 .\.venv\Scripts\python.exe launch.py
 ```
 
+If `assets\DS4-Studio-1.1.0.exe` is present, `DS4 Studio.cmd` prefers the
+portable executable and only falls back to the `.venv` when the EXE is absent.
+
 `launch.py` starts the local server in the background if needed, waits for
 health at `http://127.0.0.1:8765/` and opens a Chrome or Edge app window. If an
 instance is already running, it simply opens another window.
@@ -141,7 +230,25 @@ To create a shortcut, right-click `DS4 Studio.cmd` → **Send to → Desktop
 `.venv\Scripts\pythonw.exe` with `launch.py` as argument and the project folder
 as **Start in**.
 
+To build the portable executable from source:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
+powershell -ExecutionPolicy Bypass -File packaging\build_exe.ps1
+```
+
+The script uses PyInstaller (`--onefile --windowed`), bundles `app/static` and
+`app/vendor/vigembus`, and writes `assets/DS4-Studio-1.1.0.exe` plus its
+`.sha256.txt`.
+
 ## How to use
+
+First check the **Dependências** panel at the top of the page. It is the source
+of truth for what is available: if HIDAPI or `vgamepad` is missing, the
+dependent areas are covered by a blocking warning and their controls are
+disabled; if the ViGEmBus driver is missing or stopped, the **Controle virtual
+Xbox 360** switch is disabled with an explanation and the **Instalar ViGEmBus**
+button is shown.
 
 1. **Connect the controller over USB.** The header shows model, VID:PID,
    firmware, board, original/clone status and NVS state.
@@ -182,8 +289,10 @@ as **Start in**.
   active calibration; clones can still use software deadzone/curve.
 - Permanent save requires at least one stored calibration in the session and
   always reads memory before writing.
-- Backups are stored in `data/backups/` as JSON with `sha256` and `data_hex`
-  (2048 bytes in hexadecimal) and can be downloaded from the app.
+- Backups are stored in `backups/` inside the data folder as JSON with `sha256`
+  and `data_hex` (2048 bytes in hexadecimal) and can be downloaded from the app.
+  In the executable the data folder is `%LOCALAPPDATA%\DS4 Studio\data`; in
+  source mode it is `data/`.
 - **Warning:** as the original project warns, firmware writes could leave the
   controller unusable in rare cases. Use at your own risk and do not unplug the
   cable while saving.
@@ -191,6 +300,15 @@ as **Start in**.
   DS4 firmware; the backup is a record for audit and comparison.
 
 ## Virtual Xbox 360 controller
+
+The virtual controller depends on **three pieces**: HIDAPI (reading the
+physical controller), `vgamepad` (the Python bridge) and a running **ViGEmBus**
+driver. In the executable, HIDAPI and `vgamepad` are already bundled; the
+official ViGEmBus 1.22.0 installer is bundled too and can be opened from the
+**Dependências** panel. Without the driver, the switch is blocked; when it is
+missing or stopped, the backend also refuses to enable the virtual controller
+and states the reason. Driver installation requires administrator privileges
+(UAC) and is an explicit action taken by you.
 
 When the virtual pad is enabled, DS4 Studio sends processed axes (software
 deadzone, curve and center), analog triggers and mapped buttons to XInput:
@@ -211,11 +329,16 @@ get duplicate input.
 ## Data and privacy
 
 The app listens only on `127.0.0.1:8765` and makes no external network calls.
-Runtime files live under `data/`:
+Runtime files live in the data folder:
 
-- `data/config.json`: software deadzone, curve, center and range;
-- `data/backups/`: flash mirror backups;
-- `data/logs/`: server and launcher logs.
+- in the executable: `%LOCALAPPDATA%\DS4 Studio\data\`;
+- in source mode: the project's `data/`;
+- override with the `DS4STUDIO_DATA_DIR` environment variable or
+  `--data-dir <folder>`.
+
+- `config.json`: software deadzone, curve, center and range;
+- `backups/`: flash mirror backups;
+- `logs/`: server and launcher logs (`ds4studio.log`, `launcher.log`).
 
 These files are ignored by Git. The controller firmware does not store
 deadzone/curve values; they exist only in this local configuration and in the
@@ -234,13 +357,23 @@ virtual controller output.
   and Portuguese in this repository.
 - Controllers identified as clones have firmware commands blocked, as on the
   official website; software processing remains available.
+- The portable executable is built with PyInstaller as a single file and is
+  **not code-signed**; SmartScreen may warn on first run. The source is public
+  and each build's SHA-256 is in `assets/`. There is no auto-update or
+  application installer: the file is portable and can run from any folder.
+- The embedded ViGEmBus installer is the signed official 1.22.0 binary;
+  opening it with UAC was not automated in CI tests. If antivirus or UAC blocks
+  it, download it directly from
+  [nefarius/ViGEmBus/releases](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0).
 - Automated calibration/write tests use a fake device. Read tests, backup and
   the virtual controller were verified on real hardware; permanent writes are
   explicit manual user actions.
 
 ## Validation status
 
-- 42 `pytest` tests passing (`python -m pytest -q`).
+- **50 `pytest` tests passing** (`python -m pytest -q`), including new tests for
+  dependency detection, server-side blocking, installation through the embedded
+  installer (with a fake launcher) and snapshot/API.
 - Protocol tests with fake `hidapi` for identification, NVS, flash mirror read,
   center/range commands and the permanent-save sequence.
 - Validation on a physical DualShock 4 v2 (standard HID driver): identification,
@@ -251,6 +384,24 @@ virtual controller output.
   screenshots.
 - Virtual controller verified through XInput: received axes reflect processing
   and the device is removed when disabled.
+- **Scroll fix (1.1.0):** verified with Playwright/Chrome in 1440×1000 and
+  1643×1271 windows; the Live feedback panel follows the exact 450 px scroll
+  and keeps a 20 px gap before calibration.
+- **UI dependency scenarios (1.1.0):** with ViGEmBus missing, the virtual
+  controller and switch are blocked, the Instalar ViGEmBus button appears and
+  the confirmation + embedded launcher flow was exercised; without HIDAPI,
+  Feedback, Tuning and Calibration are covered by warnings and disabled; with
+  everything ready, the panel shows HIDAPI/vgamepad **Incluída** (Bundled) and
+  ViGEmBus **Em execução** (Running).
+- **Portable executable (1.1.0):** `DS4-Studio-1.1.0.exe` (21,782,116 bytes,
+  SHA-256 `50cdfe75…`) was built with PyInstaller 6.22.3 and validated from an
+  isolated folder with invalid `PYTHONHOME`/`PYTHONPATH` and a `PATH` without
+  Python. The windowed process started as `packaged:true`, version 1.1.0,
+  served the UI, WebSocket, HIDAPI/vgamepad as **Incluída** and the ViGEmBus
+  installer as available, with correct scrolling and no JavaScript errors. The
+  official ViGEmBus installer was checked with Authenticode (signer Nefarius
+  Software Solutions e.U.; status `Valid`); real UAC execution was not
+  triggered during automation.
 
 ## Development
 
@@ -258,11 +409,15 @@ virtual controller output.
 # Development and test dependencies
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 
-# Automated tests (42)
+# Automated tests (50)
 .\.venv\Scripts\python.exe -m pytest -q
 
 # Foreground server for development
 .\.venv\Scripts\python.exe -m app.main --port 8765
+
+# Build the portable executable (assets/DS4-Studio-1.1.0.exe)
+.\.venv\Scripts\python.exe -m pip install -r requirements-build.txt
+powershell -ExecutionPolicy Bypass -File packaging\build_exe.ps1
 ```
 
 The workflow [.github/workflows/tests.yml](.github/workflows/tests.yml) runs
@@ -276,13 +431,20 @@ app/
   config_store.py     configuration persistence and JSON backups
   ds4.py              hidapi layer, HID parser, NVS, flash mirror, commands
   virtual_pad.py      Xbox 360 output through vgamepad (XInput)
+  dependencies.py     HIDAPI/vgamepad/ViGEmBus probe and embedded installer
+  paths.py            source-mode and frozen-executable paths
+  browser.py          Chrome/Edge discovery and app-window opening
   service.py          reader thread, commands, statistics and snapshot
   server.py           aiohttp: REST, 30 Hz WebSocket and static files
   main.py             server entry point
   static/             interface (plain HTML, CSS, JavaScript and icons)
+  vendor/vigembus/    official ViGEmBus 1.22.0 installer + BSD-3-Clause license
 launch.py             starts the local server and opens the app window
 DS4 Studio.cmd        Windows launcher
-tests/                42 tests (processing, ds4, config, service, server)
+ds4_studio.py         PyInstaller executable entry point
+packaging/            build script and EXE version metadata
+assets/               portable 1.1.0 executable and SHA-256 for publishing
+tests/                50 tests (processing, ds4, config, service, server, dependencies)
 docs/
   PROTOCOLO.md        input report, features, NVS and math model (Portuguese)
   screenshots/        images used in the documentation
@@ -306,6 +468,11 @@ upstream/ds4-tools/   preserved copy of the original project (in the public fork
   360 controller.
 - **[Microsoft Playwright](https://github.com/microsoft/playwright-python)** and
   **[pytest](https://github.com/pytest-dev/pytest)** — validation and tests.
+- **[PyInstaller](https://pyinstaller.org/)** — portable executable packaging
+  (GPLv2 with bootloader exception; see third-party credits).
+- **Official ViGEmBus 1.22.0 installer** — Copyright (c) 2016-2020 Nefarius
+  Software Solutions e.U., BSD-3-Clause license; redistributed unmodified in
+  `app/vendor/vigembus/`, with its license preserved next to the binary.
 
 Full credits, third-party license notices and trademark notes are in
 [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt).

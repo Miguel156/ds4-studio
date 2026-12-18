@@ -9,7 +9,7 @@
   <title>DS4 Studio — Calibração do DualShock 4</title>
 <link rel="icon" type="image/svg+xml" href="/static/assets/favicon.svg">
 <link rel="alternate icon" type="image/x-icon" href="/favicon.ico">
-<link rel="stylesheet" href="/static/styles.css">
+<link rel="stylesheet" href="/static/styles.css?v=1.1.0">
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -128,6 +128,61 @@
         <span class="spinner" aria-hidden="true"></span>
         <span id="offline-banner-text">Conexão com o servidor local perdida. Reconectando...</span>
       </div>
+
+      <!-- Dependências -->
+      <section class="panel dependencies" id="dependencies-panel" aria-labelledby="dependencies-title" tabindex="-1">
+        <header class="panel__header">
+          <div class="panel__title">
+            <span class="panel__glyph panel__glyph--cyan" aria-hidden="true"><svg class="icon"><use href="#i-shield"/></svg></span>
+            <div>
+              <h2 id="dependencies-title">Dependências</h2>
+              <p class="panel__sub">Recursos necessários para o funcionamento completo.</p>
+            </div>
+          </div>
+          <div class="panel__tools">
+            <button type="button" class="btn btn--ghost btn--sm" id="recheck-deps-btn" title="Verificar novamente as dependências">
+              <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+              <span>Verificar</span>
+            </button>
+          </div>
+        </header>
+        <div class="deps-alert" id="deps-alert" role="alert" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+          <p id="deps-alert-text"></p>
+        </div>
+        <ul class="deps-list" aria-label="Estado das dependências">
+          <li class="dep" id="dep-hidapi" data-state="checking">
+            <span class="dep__dot" aria-hidden="true"></span>
+            <div class="dep__copy">
+              <div class="dep__head"><strong>HIDAPI</strong><span class="dep__badge" id="dep-hidapi-status">Verificando…</span></div>
+              <p class="dep__detail" id="dep-hidapi-detail">Leitura, feedback e memória do controle.</p>
+              <p class="dep__hint" id="dep-hidapi-hint" hidden></p>
+            </div>
+          </li>
+          <li class="dep" id="dep-vgamepad" data-state="checking">
+            <span class="dep__dot" aria-hidden="true"></span>
+            <div class="dep__copy">
+              <div class="dep__head"><strong>vgamepad</strong><span class="dep__badge" id="dep-vgamepad-status">Verificando…</span></div>
+              <p class="dep__detail" id="dep-vgamepad-detail">Biblioteca do controle virtual Xbox 360.</p>
+              <p class="dep__hint" id="dep-vgamepad-hint" hidden></p>
+            </div>
+          </li>
+          <li class="dep" id="dep-vigem" data-state="checking">
+            <span class="dep__dot" aria-hidden="true"></span>
+            <div class="dep__copy">
+              <div class="dep__head"><strong>Driver ViGEmBus</strong><span class="dep__badge" id="dep-vigem-status">Verificando…</span></div>
+              <p class="dep__detail" id="dep-vigem-detail">Driver necessário para o controle virtual Xbox 360.</p>
+              <p class="dep__hint" id="dep-vigem-hint" hidden></p>
+            </div>
+            <button type="button" class="btn btn--primary btn--sm dep__action" id="install-vigem-btn" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+              <span id="install-vigem-label">Instalar ViGEmBus</span>
+            </button>
+          </li>
+        </ul>
+        <p class="deps-legend">HIDAPI e vgamepad são necessários para a leitura do controle e o controle virtual. O driver ViGEmBus é obrigatório para o controle virtual Xbox 360. Se uma dependência faltar, a parte afetada da interface fica bloqueada.</p>
+        <p class="deps-note" id="deps-note" role="status" hidden></p>
+      </section>
 
       <div class="workspace">
         <!-- Feedback ao vivo -->
@@ -304,6 +359,13 @@
               </div>
             </div>
           </div>
+
+          <div class="dependency-block" id="block-live-feedback" role="alert" hidden>
+            <span class="dependency-block__icon" aria-hidden="true"><svg class="icon"><use href="#i-alert"/></svg></span>
+            <h3>Feedback ao vivo bloqueado</h3>
+            <p id="block-live-feedback-text">Dependência ausente para ler o controle.</p>
+            <button type="button" class="btn btn--outline btn--sm" data-focus-deps>Ver dependências</button>
+          </div>
         </section>
 
         <div class="side-stack">
@@ -426,6 +488,13 @@
                 </button>
               </div>
             </div>
+
+            <div class="dependency-block" id="block-settings" role="alert" hidden>
+              <span class="dependency-block__icon" aria-hidden="true"><svg class="icon"><use href="#i-alert"/></svg></span>
+              <h3>Ajustes manuais bloqueados</h3>
+              <p id="block-settings-text">Dependência ausente para ler o controle.</p>
+              <button type="button" class="btn btn--outline btn--sm" data-focus-deps>Ver dependências</button>
+            </div>
           </section>
 
           <!-- Controle virtual -->
@@ -441,6 +510,10 @@
                 <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
                 <span id="virtual-error-text"></span>
               </p>
+              <button type="button" class="btn btn--primary btn--sm virtual__install" id="virtual-install-btn" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+                <span id="virtual-install-label">Instalar ViGEmBus</span>
+              </button>
             </div>
             <div class="virtual__control">
               <span class="virtual__state" id="virtual-state" aria-live="polite">Desligado</span>
@@ -648,6 +721,13 @@
               </div>
             </section>
           </div>
+
+          <div class="dependency-block" id="block-firmware" role="alert" hidden>
+            <span class="dependency-block__icon" aria-hidden="true"><svg class="icon"><use href="#i-alert"/></svg></span>
+            <h3>Calibração e memória bloqueadas</h3>
+            <p id="block-firmware-text">Dependência ausente para ler e gravar no controle.</p>
+            <button type="button" class="btn btn--outline btn--sm" data-focus-deps>Ver dependências</button>
+          </div>
         </section>
       </div>
     </main>
@@ -738,6 +818,6 @@
     <div class="noscript">O DS4 Studio precisa de JavaScript ativado para exibir o feedback e controlar o DualShock 4.</div>
   </noscript>
 
-<script src="/static/app.js" defer></script>
+<script src="/static/app.js?v=1.1.0" defer></script>
 </body>
 </html>

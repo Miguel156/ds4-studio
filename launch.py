@@ -1,84 +1,19 @@
-"""Launcher do DS4 Studio: sobe o servidor local (se preciso) e abre uma janela Chrome/Edge."""
+"""Launcher do DS4 Studio no modo codigo-fonte: inicia o servidor local e abre a janela."""
 from __future__ import annotations
 
 import argparse
-import json
 import subprocess
 import sys
 import time
-import urllib.request
-import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-HOST = "127.0.0.1"
-DEFAULT_PORT = 8765
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-
-def health(port: int, timeout: float = 1.0) -> dict | None:
-    try:
-        with urllib.request.urlopen(f"http://{HOST}:{port}/api/health", timeout=timeout) as response:
-            data = json.loads(response.read().decode("utf-8"))
-        if isinstance(data, dict) and data.get("app") == "DS4 Studio":
-            return data
-    except Exception:
-        pass
-    return None
-
-
-def browser_candidates() -> list[str]:
-    candidates = [
-        Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
-        Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"),
-        Path.home() / r"AppData\Local\Google\Chrome\Application\chrome.exe",
-        Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
-        Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
-    ]
-    existing: list[str] = []
-    for candidate in candidates:
-        if candidate.is_file() and str(candidate) not in existing:
-            existing.append(str(candidate))
-    return existing
-
-
-def find_browser() -> str | None:
-    candidates = browser_candidates()
-    return candidates[0] if candidates else None
-
-
-def open_window(url: str) -> bool:
-    for browser in browser_candidates():
-        try:
-            process = subprocess.Popen(
-                [browser, f"--app={url}", "--new-window"],
-                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                close_fds=True,
-            )
-        except Exception:
-            continue
-        try:
-            code = process.wait(timeout=2.0)
-        except subprocess.TimeoutExpired:
-            return True  # o navegador continua rodando: a janela foi aberta
-        if code == 0:
-            return True  # a janela foi delegada a uma instancia ja aberta
-    try:
-        return bool(webbrowser.open(url))
-    except Exception:
-        return False
-
-
-def show_error(message: str) -> None:
-    try:
-        if sys.stdout:
-            print(message, file=sys.stderr or sys.stdout)
-    except Exception:
-        pass
-    try:
-        import ctypes
-        ctypes.windll.user32.MessageBoxW(None, message, "DS4 Studio", 0x10)
-    except Exception:
-        pass
+from app.browser import (  # noqa: E402
+    DEFAULT_PORT, HOST, app_url, health, open_window, show_message,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -113,14 +48,15 @@ def main(argv: list[str] | None = None) -> int:
             message = (
                 f"O DS4 Studio nao respondeu em http://{HOST}:{port}.\n"
                 f"Veja o log: {log_path}\n\n"
-                "Verifique se o pacote aiohttp esta instalado no .venv do projeto."
+                "Verifique se as dependencias estao instaladas: pip install -r requirements.txt\n"
+                "Ou use o executavel portatil em assets\\ (nao precisa de Python)."
             )
             (log_dir / "launcher-error.txt").write_text(message, encoding="utf-8")
             if not args.no_open:
-                show_error(message)
+                show_message(message)
             return 1
 
-    url = f"http://{HOST}:{port}/"
+    url = app_url(port)
     if not args.no_open:
         open_window(url)
     return 0

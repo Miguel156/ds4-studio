@@ -4,7 +4,7 @@ import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
 from app.server import create_app
-from tests.fakes import FakeDS4Device, FakeVirtualPad, make_report
+from tests.fakes import FakeDS4Device, FakeVirtualPad, make_report, ready_dependencies
 
 
 def test_rest_and_websocket_with_fake_device(tmp_path):
@@ -15,6 +15,7 @@ def test_rest_and_websocket_with_fake_device(tmp_path):
             data_dir=tmp_path / "data",
             device_factory=lambda: dev,
             virtual_factory=FakeVirtualPad,
+            dependency_manager=ready_dependencies(),
         )
         client = TestClient(TestServer(app))
         await client.start_server()
@@ -23,6 +24,8 @@ def test_rest_and_websocket_with_fake_device(tmp_path):
             data = await health.json()
             assert health.status == 200
             assert data["ok"] is True and data["app"] == "DS4 Studio"
+            assert data["version"] == "1.1.0"
+            assert data["dependencies_ok"] is True
 
             index = await client.get("/")
             html = await index.text()
@@ -72,6 +75,8 @@ def test_rest_and_websocket_with_fake_device(tmp_path):
             message = await asyncio.wait_for(ws.receive_json(), timeout=5)
             assert message["type"] == "state"
             assert "device" in message and "virtual" in message
+            assert message["dependencies"]["hidapi"]["ok"] is True
+            assert message["capabilities"]["live_feedback"] is True
             await ws.close()
 
             enable = await client.post("/api/command", json={"name": "enable_virtual", "payload": {}})

@@ -3,4 +3,8 @@
 *.jpg binary
 *.jpeg binary
 *.ico binary
+*.exe binary
+*.msi binary
+*.pyd binary
+*.dll binary
 *.cmd text eol=crlf
